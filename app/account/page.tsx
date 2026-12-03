@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -23,7 +24,7 @@ const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-6 px-6 py-10">
+    <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:space-y-6 sm:px-6 sm:py-10">
       <h1 className="text-2xl font-bold text-navy">Account</h1>
       <Suspense fallback={<div className={card}>Loading your plan…</div>}>
         <AccountDetails searchParams={searchParams} />
@@ -32,7 +33,7 @@ export default function AccountPage({ searchParams }: PageProps<"/account">) {
   );
 }
 
-const card = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200";
+const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6";
 const btn = "rounded-full px-4 py-2 text-sm font-medium";
 const primary = `${btn} bg-brand text-white hover:bg-brand-dark`;
 const secondary = `${btn} border border-slate-200 text-navy hover:bg-slate-50`;
@@ -204,6 +205,7 @@ async function Team({ account }: { account: Account }) {
   const free = total - 1 - seats.length;
 
   const h = await headers();
+  await io(); // the invite link's expiry reads the clock
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const inviteUrl = `${proto}://${host}/join?token=${encodeURIComponent(createInviteToken(sub.id))}`;

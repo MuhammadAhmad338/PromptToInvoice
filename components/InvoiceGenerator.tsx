@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import InvoicePreview from "@/components/InvoicePreview";
 import {
   CURRENCIES,
@@ -14,7 +14,7 @@ import {
   type LineItem,
 } from "@/lib/invoice";
 import type { AccountInfo } from "@/lib/plans";
-import { readSavedInvoice, useInvoices, useProfiles, type Profile, type SavedInvoice } from "@/lib/store";
+import { readSavedInvoice, useInvoices, useProfiles, type Profile } from "@/lib/store";
 import { useAccount } from "@/lib/useAccount";
 
 const EXAMPLES = [
@@ -40,20 +40,7 @@ const inputCls =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const labelCls = "mb-1 block text-xs font-medium text-slate-500";
 
-const noopSubscribe = () => () => {};
-
-/** Opening a saved invoice (/create?invoice=<id>) waits for the browser so localStorage can be read. */
 export default function InvoiceGenerator({ invoiceId }: { invoiceId?: string }) {
-  const saved = useSyncExternalStore(
-    noopSubscribe,
-    () => (invoiceId ? (readSavedInvoice(invoiceId) ?? null) : null),
-    () => undefined,
-  );
-  if (invoiceId && saved === undefined) return null;
-  return <Generator key={saved?.id ?? "new"} initial={saved ?? undefined} />;
-}
-
-function Generator({ initial }: { initial?: SavedInvoice }) {
   const { account, setAccount } = useAccount();
   const ent = account.entitlements;
   const profiles = useProfiles(ent.maxProfiles);
@@ -62,19 +49,23 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
 
   const [prompt, setPrompt] = useState("");
   const [defaultCurrency, setDefaultCurrency] = useState<Currency>("USD");
-  const [invoice, setInvoice] = useState<Invoice | null>(initial?.invoice ?? null);
-  const [savedId, setSavedId] = useState<string | undefined>(initial?.id);
+  const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [savedId, setSavedId] = useState<string | undefined>(undefined);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ message: string; upgrade?: boolean } | null>(null);
 
-  // A saved invoice opens with the business profile it was created under.
-  const initialProfileId = initial?.profileId;
-  const { select } = profiles;
+  // Open a saved invoice from the dashboard (/create?invoice=<id>).
+  const loadedId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (initialProfileId) select(initialProfileId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on open
-  }, [initialProfileId]);
+    if (!invoiceId || loadedId.current === invoiceId) return;
+    loadedId.current = invoiceId;
+    const saved = readSavedInvoice(invoiceId);
+    if (!saved) return;
+    profiles.select(saved.profileId);
+    setInvoice(saved.invoice);
+    setSavedId(saved.id);
+  }, [invoiceId, profiles]);
 
   const branding = ent.brandedTemplates ? profile.branding : DEFAULT_BRANDING;
   // The "from" block always reflects the selected business profile.
@@ -121,6 +112,10 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
         from: { name: profile.name, email: profile.email, address: profile.address },
       });
       setSavedAt(null);
+      // On small screens the preview sits below the form: bring it into view.
+      if (window.matchMedia("(max-width: 1023px)").matches) {
+        requestAnimationFrame(() => document.getElementById("preview")?.scrollIntoView({ behavior: "smooth" }));
+      }
     } catch (e) {
       setError({ message: e instanceof Error ? e.message : "Generation failed." });
     } finally {
@@ -152,6 +147,11 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
     setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   }
 
+  function printInvoice() {
+    save();
+    window.print();
+  }
+
   function newInvoice() {
     setInvoice(null);
     setSavedId(undefined);
@@ -172,10 +172,14 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <main
+      className={`mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8 lg:py-10 ${
+        current ? "pb-28 lg:pb-10" : ""
+      }`}
+    >
       {/* ---------- Left: prompt + editor ---------- */}
       <section className="no-print space-y-6">
-        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h1 className="text-2xl font-bold text-navy">Describe the work</h1>
             <PlanBadge account={account} />
@@ -257,7 +261,7 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
 
         {/* Editor */}
         {invoice && (
-          <div className="space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <div className="space-y-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
             <h2 className="font-semibold text-navy">Edit details</h2>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -287,7 +291,7 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="sm:col-span-1">
                 <label className={labelCls}>Invoice #</label>
                 <input className={inputCls} value={invoice.number} onChange={(e) => patch({ number: e.target.value })} />
@@ -315,7 +319,7 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
             </div>
 
             <div>
-              <div className="mb-1 grid grid-cols-[1fr_4.5rem_6rem_2rem] gap-2 text-xs font-medium text-slate-500">
+              <div className="mb-1 hidden grid-cols-[1fr_4.5rem_6rem_2rem] gap-2 text-xs font-medium text-slate-500 sm:grid">
                 <span>Description</span>
                 <span>Qty</span>
                 <span>Unit price</span>
@@ -323,23 +327,34 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
               </div>
               <div className="space-y-2">
                 {invoice.lineItems.map((li, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_4.5rem_6rem_2rem] gap-2">
+                  <div
+                    key={i}
+                    className="grid grid-cols-[1fr_1fr_2.75rem] gap-2 rounded-xl bg-slate-50 p-2 sm:grid-cols-[1fr_4.5rem_6rem_2rem] sm:bg-transparent sm:p-0"
+                  >
                     <input
-                      className={inputCls}
+                      className={`${inputCls} col-span-3 sm:col-span-1`}
+                      placeholder="Description"
+                      aria-label="Description"
                       value={li.description}
                       onChange={(e) => patchItem(i, { description: e.target.value })}
                     />
                     <input
                       type="number"
                       step="any"
+                      inputMode="decimal"
                       className={inputCls}
+                      placeholder="Qty"
+                      aria-label="Quantity"
                       value={li.quantity}
                       onChange={(e) => patchItem(i, { quantity: Number(e.target.value) })}
                     />
                     <input
                       type="number"
                       step="any"
+                      inputMode="decimal"
                       className={inputCls}
+                      placeholder="Unit price"
+                      aria-label="Unit price"
                       value={li.unitPrice}
                       onChange={(e) => patchItem(i, { unitPrice: Number(e.target.value) })}
                     />
@@ -348,7 +363,7 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
                       aria-label="Remove line item"
                       disabled={invoice.lineItems.length === 1}
                       onClick={() => patch({ lineItems: invoice.lineItems.filter((_, idx) => idx !== i) })}
-                      className="rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+                      className="min-h-10 rounded-lg text-lg text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
                     >
                       ×
                     </button>
@@ -360,7 +375,7 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
                 onClick={() =>
                   patch({ lineItems: [...invoice.lineItems, { description: "", quantity: 1, unitPrice: 0 }] })
                 }
-                className="mt-2 text-sm font-medium text-brand hover:underline"
+                className="mt-2 py-1 text-sm font-medium text-brand hover:underline"
               >
                 + Add line item
               </button>
@@ -402,7 +417,7 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
       </section>
 
       {/* ---------- Right: preview ---------- */}
-      <section className="lg:sticky lg:top-24 lg:self-start">
+      <section id="preview" className="scroll-mt-20 lg:sticky lg:top-24 lg:self-start">
         {current ? (
           <>
             <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -421,30 +436,57 @@ function Generator({ initial }: { initial?: SavedInvoice }) {
                 <button
                   type="button"
                   onClick={save}
-                  className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+                  className="hidden rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50 lg:block"
                 >
                   {savedId ? "Save changes" : "Save to dashboard"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    save();
-                    window.print();
-                  }}
-                  className="rounded-full bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90"
+                  onClick={printInvoice}
+                  className="hidden rounded-full bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90 lg:block"
                 >
                   Download PDF / Print
                 </button>
               </div>
             </div>
             <InvoicePreview invoice={current} branding={branding} />
+
+            {/* Phones and tablets: actions stay within thumb reach */}
+            <div className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+              <div className="mx-auto flex max-w-xl gap-2">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("preview")?.scrollIntoView({ behavior: "smooth" })}
+                  className="flex-1 rounded-full border border-slate-200 px-3 py-2.5 text-sm font-medium text-navy"
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={save}
+                  className="flex-1 rounded-full border border-slate-200 px-3 py-2.5 text-sm font-medium text-navy"
+                >
+                  {savedAt ? "Saved ✓" : "Save"}
+                </button>
+                <button
+                  type="button"
+                  onClick={printInvoice}
+                  className="flex-1 rounded-full bg-navy px-3 py-2.5 text-sm font-medium text-white"
+                >
+                  PDF
+                </button>
+              </div>
+            </div>
           </>
         ) : (
-          <div className="no-print grid min-h-[28rem] place-items-center rounded-2xl border-2 border-dashed border-slate-200 p-10 text-center text-slate-400">
+          <div className="no-print grid min-h-56 place-items-center rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center text-slate-400 lg:min-h-[28rem] lg:p-10">
             <div>
               <div className="text-4xl">🧾</div>
               <p className="mt-3 font-medium text-slate-500">Your invoice will appear here</p>
-              <p className="mt-1 text-sm">Describe the work on the left and press Generate.</p>
+              <p className="mt-1 text-sm">
+                Describe the work <span className="lg:hidden">above</span>
+                <span className="hidden lg:inline">on the left</span> and press Generate.
+              </p>
             </div>
           </div>
         )}
@@ -466,9 +508,8 @@ function PlanBadge({ account }: { account: AccountInfo }) {
   return (
     <Link
       href="/#pricing"
-      className={`rounded-full px-3 py-1 text-xs font-medium ${
-        left === 0 ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-600"
-      }`}
+      className={`rounded-full px-3 py-1 text-xs font-medium ${left === 0 ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-600"
+        }`}
       title="Upgrade for unlimited AI invoices"
     >
       {left} of {limit} AI invoices left this month
@@ -501,7 +542,7 @@ function ProfilePanel({
   const locked = profiles.profiles.length - profiles.usable.length;
 
   return (
-    <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-navy">
           {multi ? "Business profile" : "Your business profile"}{" "}
@@ -604,7 +645,7 @@ function BrandingPanel({
   }
 
   return (
-    <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
       <h2 className="font-semibold text-navy">
         Branding{" "}
         {!enabled && <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500">Professional</span>}
@@ -616,9 +657,8 @@ function BrandingPanel({
               key={t.id}
               type="button"
               onClick={() => setBranding({ template: t.id })}
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                b.template === t.id ? "border-brand bg-brand-soft font-medium text-brand" : "border-slate-200 text-navy"
-              }`}
+              className={`rounded-lg border px-3 py-2 text-sm ${b.template === t.id ? "border-brand bg-brand-soft font-medium text-brand" : "border-slate-200 text-navy"
+                }`}
             >
               {t.name}
             </button>

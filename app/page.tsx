@@ -38,7 +38,7 @@ export default function Home() {
     <main>
       {/* Hero */}
       <section className="relative overflow-hidden bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-2 lg:py-28">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-12 lg:py-28">
           <div>
             <p className="mb-4 inline-block rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
               AI invoicing for freelancers &amp; small businesses
@@ -103,7 +103,7 @@ export default function Home() {
         </div>
 
         {/* Stats */}
-        <div className="mx-auto max-w-6xl px-6 pb-16">
+        <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4">
           {[
             ["2", "Core markets: US & Europe"],
@@ -121,10 +121,10 @@ export default function Home() {
       </section>
 
       {/* Problem */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <div className="grid gap-12 lg:grid-cols-2">
           <div>
-            <h2 className="text-3xl font-bold text-navy">The problem we solve</h2>
+            <h2 className="text-2xl font-bold sm:text-3xl text-navy">The problem we solve</h2>
             <p className="mt-4 text-lg italic text-slate-600">
               Billing is one of the most repetitive, error-prone tasks in running a small business,
               and existing tools weren’t built to make it effortless.
@@ -146,9 +146,9 @@ export default function Home() {
       </section>
 
       {/* Solution */}
-      <section id="how" className="bg-white py-20">
-        <div className="mx-auto max-w-6xl px-6">
-          <h2 className="text-3xl font-bold text-navy">Our solution</h2>
+      <section id="how" className="bg-white py-14 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-2xl font-bold sm:text-3xl text-navy">Our solution</h2>
           <p className="mt-4 max-w-3xl text-slate-600">
             A conversational AI engine paired with a purpose-built invoicing workflow, organized
             around three pillars:
@@ -168,8 +168,8 @@ export default function Home() {
       </section>
 
       {/* Value proposition */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <h2 className="text-3xl font-bold text-navy">Why PromptToInvoice</h2>
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <h2 className="text-2xl font-bold sm:text-3xl text-navy">Why PromptToInvoice</h2>
         <p className="mt-4 max-w-3xl text-slate-600">
           Spreadsheets are too manual and full accounting suites are too complex. We sit deliberately
           in between: powerful enough to look professional, simple enough to use in minutes.
@@ -185,9 +185,9 @@ export default function Home() {
       </section>
 
       {/* Pricing */}
-      <section id="pricing" className="bg-white py-20">
-        <div className="mx-auto max-w-6xl px-6">
-          <h2 className="text-center text-3xl font-bold text-navy">Simple, predictable pricing</h2>
+      <section id="pricing" className="bg-white py-14 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-center text-2xl font-bold sm:text-3xl text-navy">Simple, predictable pricing</h2>
           <p className="mx-auto mt-4 max-w-2xl text-center text-slate-600">
             Start free. Upgrade when your business grows.
           </p>
@@ -229,9 +229,9 @@ export default function Home() {
       </section>
 
       {/* CTA */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <div className="rounded-3xl bg-navy px-8 py-14 text-center text-white">
-          <h2 className="text-3xl font-bold">Getting paid should never be the hard part.</h2>
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <div className="rounded-3xl bg-navy px-6 py-12 text-center sm:px-8 sm:py-14 text-white">
+          <h2 className="text-2xl font-bold sm:text-3xl">Getting paid should never be the hard part.</h2>
           <p className="mx-auto mt-4 max-w-2xl text-slate-300">
             Turn a routine administrative task into a fast, professional part of your day.
           </p>

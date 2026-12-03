@@ -21,6 +21,19 @@ body {
   color: var(--foreground);
 }
 
+/* iOS zooms into fields with text under 16px on focus; keep them at 16px on phones. */
+@media (max-width: 639px) {
+  input:not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 /* Print only the invoice document */
 @media print {
   @page {

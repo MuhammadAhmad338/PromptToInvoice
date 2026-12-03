@@ -7,7 +7,7 @@ export const metadata = { title: "Subscription confirmed — PromptToInvoice" };
 
 export default function SuccessPage({ searchParams }: PageProps<"/checkout/success">) {
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-20">
+    <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-20">
       <Suspense fallback={<Card title="Confirming your subscription…" />}>
         <SessionDetails searchParams={searchParams} />
       </Suspense>
@@ -86,7 +86,7 @@ function Card({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-200">
+    <div className="rounded-2xl bg-white p-6 text-center sm:p-10 shadow-sm ring-1 ring-slate-200">
       {success && (
         <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-green-100 text-2xl text-green-600">
           ✓

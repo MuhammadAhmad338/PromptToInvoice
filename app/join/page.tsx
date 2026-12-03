@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { readInviteToken } from "@/lib/session";
@@ -14,8 +15,8 @@ const ERRORS: Record<string, string> = {
 
 export default function JoinPage({ searchParams }: PageProps<"/join">) {
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-20">
-      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
+    <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-6 sm:py-20">
+      <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8 ring-1 ring-slate-200">
         <Suspense fallback={<h1 className="text-2xl font-bold text-navy">Join a team</h1>}>
           <JoinForm searchParams={searchParams} />
         </Suspense>
@@ -27,6 +28,7 @@ export default function JoinPage({ searchParams }: PageProps<"/join">) {
 async function JoinForm({ searchParams }: { searchParams: PageProps<"/join">["searchParams"] }) {
   const { token, error } = await searchParams;
   const t = typeof token === "string" ? token : "";
+  await io(); // token expiry reads the clock
   const valid = readInviteToken(t) !== null;
   const message = typeof error === "string" ? ERRORS[error] : valid ? undefined : ERRORS.invalid;
 

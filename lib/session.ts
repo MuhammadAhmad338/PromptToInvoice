@@ -1,8 +1,15 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type Stripe from "stripe";
-import { ENTITLEMENTS, getPlan, type AccountInfo, type Entitlements, type PlanId } from "@/lib/plans";
+import {
+  ENTITLEMENTS,
+  getPlan,
+  type AccountInfo,
+  type Entitlements,
+  type PlanId,
+} from "@/lib/plans";
 import { getStripe, planFromSubscription } from "@/lib/stripe";
 
 /*
@@ -24,10 +31,15 @@ const USAGE_COOKIE = "pti_usage";
 function secret(): string {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
   if (process.env.STRIPE_SECRET_KEY) {
-    return createHmac("sha256", process.env.STRIPE_SECRET_KEY).update("pti-session-v1").digest("hex");
+    return createHmac("sha256", process.env.STRIPE_SECRET_KEY)
+      .update("pti-session-v1")
+      .digest("hex");
   }
-  if (process.env.NODE_ENV !== "production") return "pti-dev-only-insecure-secret";
-  throw new Error("Set SESSION_SECRET (or STRIPE_SECRET_KEY) to sign session cookies.");
+  if (process.env.NODE_ENV !== "production")
+    return "pti-dev-only-insecure-secret";
+  throw new Error(
+    "Set SESSION_SECRET (or STRIPE_SECRET_KEY) to sign session cookies.",
+  );
 }
 
 function sign(payload: object): string {
@@ -36,13 +48,17 @@ function sign(payload: object): string {
   return `${body}.${mac}`;
 }
 
-function verify<T extends { k: string }>(token: string | undefined, kind: T["k"]): T | null {
+function verify<T extends { k: string }>(
+  token: string | undefined,
+  kind: T["k"],
+): T | null {
   if (!token) return null;
   const [body, mac] = token.split(".");
   if (!body || !mac) return null;
   const expected = createHmac("sha256", secret()).update(body).digest();
   const given = Buffer.from(mac, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  if (given.length !== expected.length || !timingSafeEqual(given, expected))
+    return null;
   try {
     const data = JSON.parse(Buffer.from(body, "base64url").toString()) as T;
     return data.k === kind ? data : null;
@@ -70,7 +86,11 @@ type PlanClaim = {
 };
 
 export async function setPlanClaim(claim: Omit<PlanClaim, "k">) {
-  (await cookies()).set(PLAN_COOKIE, sign({ k: "plan", ...claim }), cookieOptions(365));
+  (await cookies()).set(
+    PLAN_COOKIE,
+    sign({ k: "plan", ...claim }),
+    cookieOptions(365),
+  );
 }
 
 export async function clearPlanClaim() {
@@ -97,7 +117,10 @@ export function serializeSeats(seats: Seat[]): string {
 }
 
 export function cleanSeatName(name: string): string {
-  return name.replace(/[,:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "Teammate";
+  return (
+    name.replace(/[,:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) ||
+    "Teammate"
+  );
 }
 
 export function newSeatId(): string {
@@ -107,7 +130,11 @@ export function newSeatId(): string {
 type InviteToken = { k: "invite"; sub: string; exp: number };
 
 export function createInviteToken(subscriptionId: string, days = 7): string {
-  return sign({ k: "invite", sub: subscriptionId, exp: Date.now() + days * 86_400_000 });
+  return sign({
+    k: "invite",
+    sub: subscriptionId,
+    exp: Date.now() + days * 86_400_000,
+  });
 }
 
 export function readInviteToken(token: string): InviteToken | null {
@@ -118,9 +145,16 @@ export function readInviteToken(token: string): InviteToken | null {
 // ---------- subscription lookup (briefly cached per server instance) ----------
 
 const SUB_TTL_MS = 2 * 60 * 1000;
-const subCache = new Map<string, { sub: Stripe.Subscription | null; at: number }>();
+const subCache = new Map<
+  string,
+  { sub: Stripe.Subscription | null; at: number }
+>();
 
-export async function getSubscription(id: string, fresh = false): Promise<Stripe.Subscription | null> {
+export async function getSubscription(
+  id: string,
+  fresh = false,
+): Promise<Stripe.Subscription | null> {
+  await io(); // uses the clock for the cache TTL
   const hit = subCache.get(id);
   if (!fresh && hit && Date.now() - hit.at < SUB_TTL_MS) return hit.sub;
   let sub: Stripe.Subscription | null = null;
@@ -162,12 +196,16 @@ const STARTER: Account = {
 
 /** The plan this browser is entitled to right now. Never throws; falls back to Starter. */
 export async function getCurrentAccount(): Promise<Account> {
-  const claim = verify<PlanClaim>((await cookies()).get(PLAN_COOKIE)?.value, "plan");
+  const claim = verify<PlanClaim>(
+    (await cookies()).get(PLAN_COOKIE)?.value,
+    "plan",
+  );
   if (!claim) return STARTER;
 
   const sub = await getSubscription(claim.sub);
   const plan = sub ? planFromSubscription(sub) : null;
-  if (!sub || !plan) return { ...STARTER, subscription: sub, customerId: claim.cus };
+  if (!sub || !plan)
+    return { ...STARTER, subscription: sub, customerId: claim.cus };
 
   if (claim.role === "member") {
     // Team seats are a Business feature, and the seat must still exist.
@@ -194,8 +232,11 @@ function currentMonth() {
 }
 
 export async function readUsage(): Promise<{ month: string; used: number }> {
-  // Read the request first: it makes this request-time, so `new Date()` below is allowed.
-  const data = verify<UsageToken>((await cookies()).get(USAGE_COOKIE)?.value, "usage");
+  const data = verify<UsageToken>(
+    (await cookies()).get(USAGE_COOKIE)?.value,
+    "usage",
+  );
+  await io(); // the clock is read per request, never captured at prerender
   const month = currentMonth();
   return { month, used: data && data.m === month ? data.n : 0 };
 }
@@ -203,12 +244,19 @@ export async function readUsage(): Promise<{ month: string; used: number }> {
 export async function incrementUsage(): Promise<number> {
   const { month, used } = await readUsage();
   const next = used + 1;
-  (await cookies()).set(USAGE_COOKIE, sign({ k: "usage", m: month, n: next }), cookieOptions(40));
+  (await cookies()).set(
+    USAGE_COOKIE,
+    sign({ k: "usage", m: month, n: next }),
+    cookieOptions(40),
+  );
   return next;
 }
 
 export async function getAccountInfo(): Promise<AccountInfo> {
-  const [account, usage] = await Promise.all([getCurrentAccount(), readUsage()]);
+  const [account, usage] = await Promise.all([
+    getCurrentAccount(),
+    readUsage(),
+  ]);
   return {
     plan: account.plan,
     planName: getPlan(account.plan)?.name ?? "Starter",

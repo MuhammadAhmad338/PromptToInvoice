@@ -28,12 +28,12 @@ const ERRORS: Record<string, { title: string; body: string }> = {
 
 export default function CanceledPage({ searchParams }: PageProps<"/checkout/canceled">) {
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-20">
-      <div className="rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-200">
+    <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-20">
+      <div className="rounded-2xl bg-white p-6 text-center sm:p-10 shadow-sm ring-1 ring-slate-200">
         <Suspense fallback={<h1 className="text-2xl font-bold text-navy">Checkout canceled</h1>}>
           <Message searchParams={searchParams} />
         </Suspense>
-        <div className="mt-8 flex justify-center gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/#pricing"
             className="rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark"

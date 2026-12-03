@@ -26,7 +26,7 @@ export default function InvoicePreview({
   );
 
   const fromBlock = (light = false) => (
-    <div>
+    <div className="min-w-0 break-words">
       {logo}
       <div className={`text-xl font-bold ${light ? "text-white" : "text-navy"}`}>
         {invoice.from.name || "Your Business"}
@@ -54,7 +54,7 @@ export default function InvoicePreview({
     <article className="print-area overflow-hidden rounded-2xl bg-white text-sm text-slate-700 shadow-lg ring-1 ring-slate-200">
       {tpl === "modern" ? (
         <header
-          className="flex flex-wrap items-start justify-between gap-6 p-8 sm:px-10"
+          className="flex flex-wrap items-start justify-between gap-4 p-5 sm:gap-6 sm:p-8 sm:px-10"
           style={{ backgroundColor: accent, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
         >
           {fromBlock(true)}
@@ -62,9 +62,8 @@ export default function InvoicePreview({
         </header>
       ) : (
         <header
-          className={`mx-8 flex flex-wrap items-start justify-between gap-6 pt-8 pb-6 sm:mx-10 sm:pt-10 ${
-            tpl === "minimal" ? "border-b border-slate-200" : "border-b-2"
-          }`}
+          className={`mx-5 flex flex-wrap items-start justify-between gap-4 pt-5 pb-5 sm:mx-10 sm:gap-6 sm:pt-10 sm:pb-6 ${tpl === "minimal" ? "border-b border-slate-200" : "border-b-2"
+            }`}
           style={tpl === "classic" ? { borderColor: accent } : undefined}
         >
           {fromBlock()}
@@ -72,15 +71,15 @@ export default function InvoicePreview({
         </header>
       )}
 
-      <div className="p-8 pt-6 sm:px-10 sm:pb-10">
-        <div className="grid grid-cols-2 gap-6">
-          <div>
+      <div className="p-5 sm:p-8 sm:pt-6 sm:px-10 sm:pb-10">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 print:grid-cols-2">
+          <div className="min-w-0 break-words">
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Bill to</div>
             <div className="mt-1 font-semibold text-navy">{invoice.client.name || "Client"}</div>
             {invoice.client.email && <div className="text-slate-500">{invoice.client.email}</div>}
             {invoice.client.address && <div className="whitespace-pre-line text-slate-500">{invoice.client.address}</div>}
           </div>
-          <div className="space-y-1 text-right">
+          <div className="space-y-1 sm:text-right print:text-right">
             <div>
               <span className="text-slate-400">Issued: </span>
               <span className="font-medium text-navy">{formatDate(invoice.issueDate)}</span>
@@ -92,26 +91,25 @@ export default function InvoicePreview({
           </div>
         </div>
 
-        <table className="mt-8 w-full border-collapse">
+        <table className="mt-6 w-full border-collapse sm:mt-8">
           <thead>
             <tr
-              className={`text-left text-xs uppercase tracking-wide ${
-                tpl === "minimal" ? "border-b border-slate-300 text-slate-500" : "text-white"
-              }`}
+              className={`text-left text-xs uppercase tracking-wide ${tpl === "minimal" ? "border-b border-slate-300 text-slate-500" : "text-white"
+                }`}
               style={
                 tpl === "minimal"
                   ? undefined
                   : {
-                      backgroundColor: tpl === "modern" ? accent : "#1e2a44",
-                      printColorAdjust: "exact",
-                      WebkitPrintColorAdjust: "exact",
-                    }
+                    backgroundColor: tpl === "modern" ? accent : "#1e2a44",
+                    printColorAdjust: "exact",
+                    WebkitPrintColorAdjust: "exact",
+                  }
               }
             >
-              <th className="px-3 py-2 font-semibold">Description</th>
-              <th className="px-3 py-2 text-right font-semibold">Qty</th>
-              <th className="px-3 py-2 text-right font-semibold">Unit price</th>
-              <th className="px-3 py-2 text-right font-semibold">Amount</th>
+              <th className="px-2 py-2 font-semibold sm:px-3">Description</th>
+              <th className="hidden px-3 py-2 text-right font-semibold sm:table-cell print:table-cell">Qty</th>
+              <th className="hidden px-3 py-2 text-right font-semibold sm:table-cell print:table-cell">Unit price</th>
+              <th className="px-2 py-2 text-right font-semibold sm:px-3">Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -125,16 +123,25 @@ export default function InvoicePreview({
                     : undefined
                 }
               >
-                <td className="px-3 py-2.5">{li.description || "—"}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{li.quantity}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{money(li.unitPrice)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{money(li.quantity * li.unitPrice)}</td>
+                <td className="px-2 py-2.5 break-words sm:px-3">
+                  {li.description || "—"}
+                  <div className="text-xs text-slate-500 tabular-nums sm:hidden print:hidden">
+                    {li.quantity} × {money(li.unitPrice)}
+                  </div>
+                </td>
+                <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell print:table-cell">{li.quantity}</td>
+                <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell print:table-cell">
+                  {money(li.unitPrice)}
+                </td>
+                <td className="px-2 py-2.5 text-right align-top whitespace-nowrap tabular-nums sm:px-3">
+                  {money(li.quantity * li.unitPrice)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        <div className="mt-6 ml-auto w-full max-w-64 space-y-1.5 tabular-nums">
+        <div className="mt-6 ml-auto w-full space-y-1.5 tabular-nums sm:max-w-64">
           <Row label="Subtotal" value={money(t.subtotal)} />
           {t.discount > 0 && <Row label="Discount" value={`− ${money(t.discount)}`} />}
           {invoice.taxRate > 0 && <Row label={`Tax (${invoice.taxRate}%)`} value={money(t.tax)} />}
@@ -148,7 +155,7 @@ export default function InvoicePreview({
         </div>
 
         {invoice.notes && (
-          <div className="mt-8 rounded-lg bg-slate-50 p-4">
+          <div className="mt-6 rounded-lg bg-slate-50 p-4 sm:mt-8">
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Notes</div>
             <p className="mt-1 whitespace-pre-line">{invoice.notes}</p>
           </div>

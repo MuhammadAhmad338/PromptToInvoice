@@ -6,7 +6,7 @@ import { CURRENCIES, formatDate, formatMoney, sumByCurrency, type Currency } fro
 import { invoiceTotal, useInvoices, useProfiles, type InvoiceStatus, type SavedInvoice } from "@/lib/store";
 import { useAccount } from "@/lib/useAccount";
 
-const card = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200";
+const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6";
 
 function todayISO() {
   const d = new Date();
@@ -34,7 +34,7 @@ export default function Dashboard() {
   const today = useSyncExternalStore(noopSubscribe, todayISO, () => null);
   if (!today) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
         <h1 className="text-2xl font-bold text-navy">Dashboard</h1>
         <p className="mt-4 text-sm text-slate-400">Loading…</p>
       </main>
@@ -70,7 +70,7 @@ function DashboardContent({ today }: { today: string }) {
   const money = (n: number) => formatMoney(n, currency);
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:space-y-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-navy">Dashboard</h1>
@@ -188,7 +188,7 @@ function Analytics({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Billed this month" value={money(sum(thisMonth))} sub={`${thisMonth.length} invoices`} />
         <Stat label="Collected this month" value={money(sum(paidThisMonth))} sub={`${paidThisMonth.length} paid`} />
         <Stat label="Outstanding" value={money(sum(unpaid))} sub={`${unpaid.length} unpaid`} />
@@ -203,7 +203,7 @@ function Analytics({
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <section className={card}>
           <h2 className="font-semibold text-navy">Billed per month</h2>
-          <div className="mt-6 flex h-48 items-end gap-3 border-b border-slate-200" role="list">
+          <div className="mt-6 flex h-40 items-end gap-2 border-b border-slate-200 sm:h-48 sm:gap-3" role="list">
             {months.map((m) => (
               <div key={m.key} role="listitem" className="group relative flex h-full flex-1 flex-col justify-end">
                 <div
@@ -217,7 +217,7 @@ function Analytics({
               </div>
             ))}
           </div>
-          <div className="mt-2 flex gap-3 text-center text-xs text-slate-500">
+          <div className="mt-2 flex gap-2 text-center text-xs text-slate-500 sm:gap-3">
             {months.map((m) => (
               <div key={m.key} className="flex-1">
                 {m.label}
@@ -385,7 +385,60 @@ function InvoiceList({
           No saved invoices yet. Create one and press “Save to dashboard”.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <>
+        {/* Phones: one card per invoice */}
+        <ul className="mt-4 divide-y divide-slate-100 md:hidden">
+          {invoices.map((s) => (
+            <li key={s.id} className="py-3">
+              <div className="flex items-start justify-between gap-3">
+                <Link href={`/create?invoice=${s.id}`} className="min-w-0">
+                  <div className="truncate font-medium text-navy">{s.invoice.client.name || "Client"}</div>
+                  <div className="font-mono text-xs text-slate-500">{s.invoice.number}</div>
+                </Link>
+                <div className="shrink-0 text-right font-semibold tabular-nums text-navy">
+                  {formatMoney(invoiceTotal(s), s.invoice.currency)}
+                </div>
+              </div>
+              <div className="mt-1 text-xs text-slate-500">
+                Due {formatDate(s.invoice.dueDate)}
+                {isOverdue(s, today) && (
+                  <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700">⚠ Overdue</span>
+                )}
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <select
+                  value={s.status}
+                  onChange={(e) => setStatus(s.id, e.target.value as InvoiceStatus)}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-navy"
+                  aria-label={`Status of ${s.invoice.number}`}
+                >
+                  {Object.entries(STATUS_LABEL).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+                <Link
+                  href={`/create?invoice=${s.id}`}
+                  className="ml-auto rounded-full border border-slate-200 px-4 py-1.5 text-sm font-medium text-brand"
+                >
+                  Open
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm(`Delete invoice ${s.invoice.number}?`)) remove(s.id);
+                  }}
+                  className="rounded-full px-3 py-1.5 text-sm text-slate-400 hover:text-red-600"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4 hidden overflow-x-auto md:block">
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -446,6 +499,7 @@ function InvoiceList({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );
@@ -457,7 +511,7 @@ function Stat({ label, value, sub, alert }: { label: string; value: string; sub:
   return (
     <div className={card}>
       <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className="mt-2 text-2xl font-bold tabular-nums text-navy">{value}</div>
+      <div className="mt-2 text-lg font-bold break-words tabular-nums text-navy sm:text-2xl">{value}</div>
       <div className={`mt-1 text-xs ${alert ? "font-medium text-red-700" : "text-slate-500"}`}>
         {alert && "⚠ "}
         {sub}
@@ -469,7 +523,8 @@ function Stat({ label, value, sub, alert }: { label: string; value: string; sub:
 function Table({ head, rows, empty }: { head: string[]; rows: (string | number)[][]; empty?: string }) {
   if (rows.length === 0) return <p className="mt-4 text-sm text-slate-400">{empty ?? "Nothing to show."}</p>;
   return (
-    <table className="mt-4 w-full text-sm">
+    <div className="mt-4 overflow-x-auto">
+    <table className="w-full text-sm">
       <thead>
         <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
           {head.map((h, i) => (
@@ -491,6 +546,7 @@ function Table({ head, rows, empty }: { head: string[]; rows: (string | number)[
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
