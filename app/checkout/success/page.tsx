@@ -49,7 +49,7 @@ async function SessionDetails({
   return (
     <Card title={`Welcome to ${plan?.name ?? "PromptToInvoice"}!`} success>
       <p className="text-slate-600">
-        Your subscription is active
+        Your {plan?.name} features are now on in this browser
         {session.customer_details?.email && (
           <>
             {" "}
@@ -65,15 +65,12 @@ async function SessionDetails({
         >
           Create an invoice
         </Link>
-        <form action="/api/portal" method="post">
-          <input type="hidden" name="session_id" value={sessionId} />
-          <button
-            type="submit"
-            className="rounded-full border border-slate-200 px-5 py-2.5 text-sm font-medium text-navy hover:bg-slate-50"
-          >
-            Manage billing
-          </button>
-        </form>
+        <Link
+          href="/account"
+          className="rounded-full border border-slate-200 px-5 py-2.5 text-sm font-medium text-navy hover:bg-slate-50"
+        >
+          View your plan
+        </Link>
       </div>
     </Card>
   );

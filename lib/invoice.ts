@@ -48,6 +48,24 @@ export type BusinessProfile = {
   address: string;
 };
 
+export const TEMPLATES = [
+  { id: "classic", name: "Classic" },
+  { id: "modern", name: "Modern" },
+  { id: "minimal", name: "Minimal" },
+] as const;
+export type TemplateId = (typeof TEMPLATES)[number]["id"];
+
+/** Branded templates are a Professional+ feature; Starter always renders DEFAULT_BRANDING. */
+export type Branding = {
+  template: TemplateId;
+  /** Accent color, #rrggbb */
+  color: string;
+  /** Logo as a data: URL, kept small enough for localStorage */
+  logo: string | null;
+};
+
+export const DEFAULT_BRANDING: Branding = { template: "classic", color: "#3b6fe0", logo: null };
+
 export type Invoice = InvoiceDraft & {
   number: string;
   from: BusinessProfile;
@@ -75,6 +93,13 @@ export function formatMoney(amount: number, currency: Currency) {
     style: "currency",
     currency,
   }).format(amount || 0);
+}
+
+/** Sum of totals per currency, never mixing currencies. */
+export function sumByCurrency(items: { currency: Currency; amount: number }[]) {
+  const out: Partial<Record<Currency, number>> = {};
+  for (const { currency, amount } of items) out[currency] = round2((out[currency] ?? 0) + amount);
+  return out;
 }
 
 export function formatDate(iso: string) {

@@ -1,20 +1,21 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import InvoicePreview from "@/components/InvoicePreview";
 import {
   CURRENCIES,
-  computeTotals,
-  formatDate,
-  formatMoney,
+  DEFAULT_BRANDING,
   newInvoiceNumber,
-  type BusinessProfile,
+  TEMPLATES,
   type Currency,
   type Invoice,
   type InvoiceDraft,
   type LineItem,
 } from "@/lib/invoice";
-
-const PROFILE_KEY = "pti.businessProfile";
+import type { AccountInfo } from "@/lib/plans";
+import { readSavedInvoice, useInvoices, useProfiles, type Profile, type SavedInvoice } from "@/lib/store";
+import { useAccount } from "@/lib/useAccount";
 
 const EXAMPLES = [
   "10 hours of consulting for Acme Corp at $120/hour, due in 30 days",
@@ -22,26 +23,7 @@ const EXAMPLES = [
   "Built a Shopify store for Northwind Ltd: setup $1,500, 12 hours of customization at $85/hr, 10% discount",
 ];
 
-const emptyProfile: BusinessProfile = { name: "", email: "", address: "" };
-
-// Business profile persists in localStorage so it never has to be re-entered.
-const PROFILE_EVENT = "pti:profile";
-function subscribeProfile(cb: () => void) {
-  window.addEventListener("storage", cb);
-  window.addEventListener(PROFILE_EVENT, cb);
-  return () => {
-    window.removeEventListener("storage", cb);
-    window.removeEventListener(PROFILE_EVENT, cb);
-  };
-}
-function parseProfile(raw: string | null): BusinessProfile {
-  if (!raw) return emptyProfile;
-  try {
-    return { ...emptyProfile, ...JSON.parse(raw) };
-  } catch {
-    return emptyProfile;
-  }
-}
+const MAX_LOGO_BYTES = 200 * 1024;
 
 function todayISO() {
   const d = new Date();
@@ -58,29 +40,56 @@ const inputCls =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const labelCls = "mb-1 block text-xs font-medium text-slate-500";
 
-export default function InvoiceGenerator() {
+const noopSubscribe = () => () => {};
+
+/** Opening a saved invoice (/create?invoice=<id>) waits for the browser so localStorage can be read. */
+export default function InvoiceGenerator({ invoiceId }: { invoiceId?: string }) {
+  const saved = useSyncExternalStore(
+    noopSubscribe,
+    () => (invoiceId ? (readSavedInvoice(invoiceId) ?? null) : null),
+    () => undefined,
+  );
+  if (invoiceId && saved === undefined) return null;
+  return <Generator key={saved?.id ?? "new"} initial={saved ?? undefined} />;
+}
+
+function Generator({ initial }: { initial?: SavedInvoice }) {
+  const { account, setAccount } = useAccount();
+  const ent = account.entitlements;
+  const profiles = useProfiles(ent.maxProfiles);
+  const profile = profiles.active;
+  const store = useInvoices();
+
   const [prompt, setPrompt] = useState("");
   const [defaultCurrency, setDefaultCurrency] = useState<Currency>("USD");
-  const rawProfile = useSyncExternalStore(
-    subscribeProfile,
-    () => localStorage.getItem(PROFILE_KEY),
-    () => null,
-  );
-  const profile = useMemo(() => parseProfile(rawProfile), [rawProfile]);
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [invoice, setInvoice] = useState<Invoice | null>(initial?.invoice ?? null);
+  const [savedId, setSavedId] = useState<string | undefined>(initial?.id);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; upgrade?: boolean } | null>(null);
 
-  function updateProfile(patch: Partial<BusinessProfile>) {
-    const next = { ...profile, ...patch };
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event(PROFILE_EVENT));
-    if (invoice) setInvoice({ ...invoice, from: next });
+  // A saved invoice opens with the business profile it was created under.
+  const initialProfileId = initial?.profileId;
+  const { select } = profiles;
+  useEffect(() => {
+    if (initialProfileId) select(initialProfileId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on open
+  }, [initialProfileId]);
+
+  const branding = ent.brandedTemplates ? profile.branding : DEFAULT_BRANDING;
+  // The "from" block always reflects the selected business profile.
+  const current: Invoice | null = invoice && {
+    ...invoice,
+    from: { name: profile.name, email: profile.email, address: profile.address },
+  };
+
+  function updateProfile(patch: Partial<Profile>) {
+    profiles.update(profile.id, patch);
   }
 
   async function generate() {
     if (prompt.trim().length < 3) {
-      setError("Describe the work you want to invoice.");
+      setError({ message: "Describe the work you want to invoice." });
       return;
     }
     setLoading(true);
@@ -91,11 +100,29 @@ export default function InvoiceGenerator() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt, defaultCurrency, today: todayISO() }),
       });
-      const data = (await res.json()) as { draft?: InvoiceDraft; error?: string };
+      const data = (await res.json()) as {
+        draft?: InvoiceDraft;
+        error?: string;
+        code?: string;
+        usage?: { used: number; limit: number | null };
+      };
+      if (data.usage) {
+        const usage = data.usage;
+        setAccount((a) => (a ? { ...a, usage: { ...a.usage, ...usage } } : a));
+      }
+      if (data.code === "limit_reached") {
+        setError({ message: data.error ?? "Monthly limit reached.", upgrade: true });
+        return;
+      }
       if (!res.ok || !data.draft) throw new Error(data.error ?? "Generation failed.");
-      setInvoice({ ...data.draft, number: invoice?.number ?? newInvoiceNumber(), from: profile });
+      setInvoice({
+        ...data.draft,
+        number: invoice?.number ?? newInvoiceNumber(),
+        from: { name: profile.name, email: profile.email, address: profile.address },
+      });
+      setSavedAt(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Generation failed.");
+      setError({ message: e instanceof Error ? e.message : "Generation failed." });
     } finally {
       setLoading(false);
     }
@@ -103,9 +130,11 @@ export default function InvoiceGenerator() {
 
   function startBlank() {
     const today = todayISO();
+    setSavedId(undefined);
+    setSavedAt(null);
     setInvoice({
       number: newInvoiceNumber(),
-      from: profile,
+      from: { name: profile.name, email: profile.email, address: profile.address },
       client: { name: "", email: null, address: null },
       currency: defaultCurrency,
       issueDate: today,
@@ -117,8 +146,24 @@ export default function InvoiceGenerator() {
     });
   }
 
+  function save() {
+    if (!current) return;
+    setSavedId(store.save(current, profile.id, savedId));
+    setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  }
+
+  function newInvoice() {
+    setInvoice(null);
+    setSavedId(undefined);
+    setSavedAt(null);
+    setPrompt("");
+  }
+
   function patch(p: Partial<Invoice>) {
-    if (invoice) setInvoice({ ...invoice, ...p });
+    if (invoice) {
+      setInvoice({ ...invoice, ...p });
+      setSavedAt(null);
+    }
   }
 
   function patchItem(i: number, p: Partial<LineItem>) {
@@ -131,7 +176,10 @@ export default function InvoiceGenerator() {
       {/* ---------- Left: prompt + editor ---------- */}
       <section className="no-print space-y-6">
         <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <h1 className="text-2xl font-bold text-navy">Describe the work</h1>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h1 className="text-2xl font-bold text-navy">Describe the work</h1>
+            <PlanBadge account={account} />
+          </div>
           <p className="mt-1 text-sm text-slate-500">
             Write it the way you’d say it. AI drafts the invoice and you can edit anything after.
           </p>
@@ -184,35 +232,28 @@ export default function InvoiceGenerator() {
               </button>
             )}
           </div>
-          {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {error && (
+            <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error.message}
+              {error.upgrade && (
+                <>
+                  {" "}
+                  <Link href="/#pricing" className="font-medium underline">
+                    See plans
+                  </Link>
+                  {" · "}
+                  <button type="button" onClick={startBlank} className="font-medium underline">
+                    Write one by hand
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Business profile */}
-        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <h2 className="font-semibold text-navy">
-            Your business profile{" "}
-            <span className="text-xs font-normal text-slate-400">(saved in this browser)</span>
-          </h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className={labelCls}>Business name</label>
-              <input className={inputCls} value={profile.name} onChange={(e) => updateProfile({ name: e.target.value })} />
-            </div>
-            <div>
-              <label className={labelCls}>Email</label>
-              <input className={inputCls} value={profile.email} onChange={(e) => updateProfile({ email: e.target.value })} />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={labelCls}>Address / tax ID</label>
-              <textarea
-                rows={2}
-                className={inputCls}
-                value={profile.address}
-                onChange={(e) => updateProfile({ address: e.target.value })}
-              />
-            </div>
-          </div>
-        </div>
+        <ProfilePanel profiles={profiles} maxProfiles={ent.maxProfiles} onChange={updateProfile} />
+
+        <BrandingPanel profile={profile} enabled={ent.brandedTemplates} onChange={updateProfile} />
 
         {/* Editor */}
         {invoice && (
@@ -362,19 +403,41 @@ export default function InvoiceGenerator() {
 
       {/* ---------- Right: preview ---------- */}
       <section className="lg:sticky lg:top-24 lg:self-start">
-        {invoice ? (
+        {current ? (
           <>
-            <div className="no-print mb-4 flex items-center justify-between">
-              <h2 className="font-semibold text-navy">Preview</h2>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="rounded-full bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90"
-              >
-                Download PDF / Print
-              </button>
+            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold text-navy">
+                Preview
+                {savedAt && <span className="ml-2 text-xs font-normal text-green-600">Saved {savedAt}</span>}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={newInvoice}
+                  className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+                >
+                  New
+                </button>
+                <button
+                  type="button"
+                  onClick={save}
+                  className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+                >
+                  {savedId ? "Save changes" : "Save to dashboard"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    save();
+                    window.print();
+                  }}
+                  className="rounded-full bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90"
+                >
+                  Download PDF / Print
+                </button>
+              </div>
             </div>
-            <InvoicePreview invoice={invoice} />
+            <InvoicePreview invoice={current} branding={branding} />
           </>
         ) : (
           <div className="no-print grid min-h-[28rem] place-items-center rounded-2xl border-2 border-dashed border-slate-200 p-10 text-center text-slate-400">
@@ -390,89 +453,200 @@ export default function InvoiceGenerator() {
   );
 }
 
-function InvoicePreview({ invoice }: { invoice: Invoice }) {
-  const t = computeTotals(invoice);
-  const money = (n: number) => formatMoney(n, invoice.currency);
-
+function PlanBadge({ account }: { account: AccountInfo }) {
+  const { used, limit } = account.usage;
+  if (limit === null) {
+    return (
+      <Link href="/account" className="rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
+        {account.planName} · Unlimited
+      </Link>
+    );
+  }
+  const left = Math.max(0, limit - used);
   return (
-    <article className="print-area rounded-2xl bg-white p-8 text-sm text-slate-700 shadow-lg ring-1 ring-slate-200 sm:p-10">
-      <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-brand pb-6">
-        <div>
-          <div className="text-xl font-bold text-navy">{invoice.from.name || "Your Business"}</div>
-          {invoice.from.email && <div className="text-slate-500">{invoice.from.email}</div>}
-          {invoice.from.address && <div className="whitespace-pre-line text-slate-500">{invoice.from.address}</div>}
-        </div>
-        <div className="text-right">
-          <div className="text-3xl font-bold tracking-tight text-brand">INVOICE</div>
-          <div className="mt-1 font-mono text-xs text-slate-500">{invoice.number}</div>
-        </div>
-      </header>
-
-      <div className="mt-6 grid grid-cols-2 gap-6">
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Bill to</div>
-          <div className="mt-1 font-semibold text-navy">{invoice.client.name || "Client"}</div>
-          {invoice.client.email && <div className="text-slate-500">{invoice.client.email}</div>}
-          {invoice.client.address && <div className="whitespace-pre-line text-slate-500">{invoice.client.address}</div>}
-        </div>
-        <div className="space-y-1 text-right">
-          <div>
-            <span className="text-slate-400">Issued: </span>
-            <span className="font-medium text-navy">{formatDate(invoice.issueDate)}</span>
-          </div>
-          <div>
-            <span className="text-slate-400">Due: </span>
-            <span className="font-medium text-navy">{formatDate(invoice.dueDate)}</span>
-          </div>
-        </div>
-      </div>
-
-      <table className="mt-8 w-full border-collapse">
-        <thead>
-          <tr className="bg-navy text-left text-xs uppercase tracking-wide text-white">
-            <th className="px-3 py-2 font-semibold">Description</th>
-            <th className="px-3 py-2 text-right font-semibold">Qty</th>
-            <th className="px-3 py-2 text-right font-semibold">Unit price</th>
-            <th className="px-3 py-2 text-right font-semibold">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoice.lineItems.map((li, i) => (
-            <tr key={i} className="border-b border-slate-100 even:bg-brand-soft/40">
-              <td className="px-3 py-2.5">{li.description || "—"}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{li.quantity}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{money(li.unitPrice)}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{money(li.quantity * li.unitPrice)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className="mt-6 ml-auto w-full max-w-64 space-y-1.5 tabular-nums">
-        <Row label="Subtotal" value={money(t.subtotal)} />
-        {t.discount > 0 && <Row label="Discount" value={`− ${money(t.discount)}`} />}
-        {invoice.taxRate > 0 && <Row label={`Tax (${invoice.taxRate}%)`} value={money(t.tax)} />}
-        <div className="flex justify-between border-t-2 border-navy pt-2 text-base font-bold text-navy">
-          <span>Total due</span>
-          <span>{money(t.total)}</span>
-        </div>
-      </div>
-
-      {invoice.notes && (
-        <div className="mt-8 rounded-lg bg-slate-50 p-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Notes</div>
-          <p className="mt-1 whitespace-pre-line">{invoice.notes}</p>
-        </div>
-      )}
-    </article>
+    <Link
+      href="/#pricing"
+      className={`rounded-full px-3 py-1 text-xs font-medium ${
+        left === 0 ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-600"
+      }`}
+      title="Upgrade for unlimited AI invoices"
+    >
+      {left} of {limit} AI invoices left this month
+    </Link>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function UpgradeHint({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex justify-between">
-      <span className="text-slate-500">{label}</span>
-      <span>{value}</span>
+    <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-xs text-brand">
+      {children}{" "}
+      <Link href="/#pricing" className="font-medium underline">
+        Upgrade
+      </Link>
+    </p>
+  );
+}
+
+function ProfilePanel({
+  profiles,
+  maxProfiles,
+  onChange,
+}: {
+  profiles: ReturnType<typeof useProfiles>;
+  maxProfiles: number;
+  onChange: (patch: Partial<Profile>) => void;
+}) {
+  const profile = profiles.active;
+  const multi = maxProfiles > 1;
+  const locked = profiles.profiles.length - profiles.usable.length;
+
+  return (
+    <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-navy">
+          {multi ? "Business profile" : "Your business profile"}{" "}
+          <span className="text-xs font-normal text-slate-400">(saved in this browser)</span>
+        </h2>
+        {multi && (
+          <span className="text-xs text-slate-400">
+            {profiles.profiles.length} / {maxProfiles}
+          </span>
+        )}
+      </div>
+
+      {multi && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <select
+            value={profile.id}
+            onChange={(e) => profiles.select(e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-navy"
+            aria-label="Active business profile"
+          >
+            {profiles.usable.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name || "Untitled profile"}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={profiles.add}
+            disabled={!profiles.canAdd}
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-navy hover:bg-slate-50 disabled:opacity-40"
+          >
+            + Add
+          </button>
+          {profiles.usable.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm(`Delete the profile “${profile.name || "Untitled"}”?`)) profiles.remove(profile.id);
+              }}
+              className="rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-red-50 hover:text-red-600"
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className={labelCls}>Business name</label>
+          <input className={inputCls} value={profile.name} onChange={(e) => onChange({ name: e.target.value })} />
+        </div>
+        <div>
+          <label className={labelCls}>Email</label>
+          <input className={inputCls} value={profile.email} onChange={(e) => onChange({ email: e.target.value })} />
+        </div>
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Address / tax ID</label>
+          <textarea
+            rows={2}
+            className={inputCls}
+            value={profile.address}
+            onChange={(e) => onChange({ address: e.target.value })}
+          />
+        </div>
+      </div>
+
+      {!multi && <UpgradeHint>Bill from several businesses or brands? Business includes up to 10 profiles.</UpgradeHint>}
+      {locked > 0 && (
+        <p className="mt-3 text-xs text-slate-500">
+          {locked} more saved profile{locked > 1 ? "s are" : " is"} hidden on your current plan.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function BrandingPanel({
+  profile,
+  enabled,
+  onChange,
+}: {
+  profile: Profile;
+  enabled: boolean;
+  onChange: (patch: Partial<Profile>) => void;
+}) {
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const b = profile.branding;
+  const setBranding = (patch: Partial<Profile["branding"]>) => onChange({ branding: { ...b, ...patch } });
+
+  function onLogo(file: File | undefined) {
+    setLogoError(null);
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setLogoError("Please choose an image file.");
+    if (file.size > MAX_LOGO_BYTES) return setLogoError("Logo must be under 200 KB.");
+    const reader = new FileReader();
+    reader.onload = () => setBranding({ logo: String(reader.result) });
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 className="font-semibold text-navy">
+        Branding{" "}
+        {!enabled && <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500">Professional</span>}
+      </h2>
+      <fieldset disabled={!enabled} className={enabled ? "" : "opacity-50"}>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {TEMPLATES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setBranding({ template: t.id })}
+              className={`rounded-lg border px-3 py-2 text-sm ${
+                b.template === t.id ? "border-brand bg-brand-soft font-medium text-brand" : "border-slate-200 text-navy"
+              }`}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            Accent color
+            <input
+              type="color"
+              value={b.color}
+              onChange={(e) => setBranding({ color: e.target.value })}
+              className="h-8 w-10 cursor-pointer rounded border border-slate-200"
+            />
+          </label>
+          <label className="cursor-pointer text-sm font-medium text-brand hover:underline">
+            {b.logo ? "Replace logo" : "Upload logo"}
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => onLogo(e.target.files?.[0])} />
+          </label>
+          {b.logo && (
+            <button type="button" onClick={() => setBranding({ logo: null })} className="text-sm text-slate-400 hover:text-red-600">
+              Remove logo
+            </button>
+          )}
+        </div>
+        {logoError && <p className="mt-2 text-xs text-red-600">{logoError}</p>}
+      </fieldset>
+      {!enabled && <UpgradeHint>Add your logo, colors and premium templates with Professional.</UpgradeHint>}
     </div>
   );
 }

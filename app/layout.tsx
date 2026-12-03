@@ -41,6 +41,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/#pricing" className="hidden text-slate-600 hover:text-navy sm:block">
                 Pricing
               </Link>
+              <Link href="/dashboard" className="text-slate-600 hover:text-navy">
+                Dashboard
+              </Link>
+              <Link href="/account" className="text-slate-600 hover:text-navy">
+                Account
+              </Link>
               <Link
                 href="/create"
                 className="rounded-full bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark"

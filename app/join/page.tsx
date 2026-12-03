@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { readInviteToken } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Join team — PromptToInvoice" };
+
+const ERRORS: Record<string, string> = {
+  invalid: "This invite link is invalid or has expired. Ask the plan owner for a new one.",
+  inactive: "This team’s Business plan isn’t active anymore.",
+  full: "All seats on this team are taken. Ask the owner to free one up.",
+  error: "Something went wrong joining the team. Please try again.",
+};
+
+export default function JoinPage({ searchParams }: PageProps<"/join">) {
+  return (
+    <main className="mx-auto w-full max-w-md px-6 py-20">
+      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
+        <Suspense fallback={<h1 className="text-2xl font-bold text-navy">Join a team</h1>}>
+          <JoinForm searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </main>
+  );
+}
+
+async function JoinForm({ searchParams }: { searchParams: PageProps<"/join">["searchParams"] }) {
+  const { token, error } = await searchParams;
+  const t = typeof token === "string" ? token : "";
+  const valid = readInviteToken(t) !== null;
+  const message = typeof error === "string" ? ERRORS[error] : valid ? undefined : ERRORS.invalid;
+
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-navy">Join a Business team</h1>
+      <p className="mt-2 text-sm text-slate-500">
+        You’ve been invited to a PromptToInvoice Business plan: unlimited AI invoices, branded templates,
+        analytics and advanced reporting in this browser.
+      </p>
+      {message && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{message}</p>}
+      {valid && (
+        <form action="/api/team/join" method="post" className="mt-6 space-y-3">
+          <input type="hidden" name="token" value={t} />
+          <label className="block text-xs font-medium text-slate-500">
+            Your name (shown to the plan owner)
+            <input
+              name="name"
+              required
+              maxLength={40}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            />
+          </label>
+          <button
+            type="submit"
+            className="w-full rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark"
+          >
+            Join team
+          </button>
+        </form>
+      )}
+      <Link href="/" className="mt-6 inline-block text-sm text-slate-500 hover:text-navy">
+        ← Back to PromptToInvoice
+      </Link>
+    </>
+  );
+}

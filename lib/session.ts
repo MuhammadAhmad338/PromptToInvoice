@@ -194,8 +194,9 @@ function currentMonth() {
 }
 
 export async function readUsage(): Promise<{ month: string; used: number }> {
-  const month = currentMonth();
+  // Read the request first: it makes this request-time, so `new Date()` below is allowed.
   const data = verify<UsageToken>((await cookies()).get(USAGE_COOKIE)?.value, "usage");
+  const month = currentMonth();
   return { month, used: data && data.m === month ? data.n : 0 };
 }
 
