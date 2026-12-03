@@ -21,7 +21,7 @@ export const PLANS: Plan[] = [
     who: "Freelancers & solo founders",
     amount: null,
     priceLabel: "Free",
-    features: ["Up to 5 invoices/month", "1 business profile", "USD / EUR"],
+    features: ["5 AI-generated invoices/month", "1 business profile", "USD / EUR", "Invoice history"],
   },
   {
     id: "professional",
@@ -30,7 +30,7 @@ export const PLANS: Plan[] = [
     amount: 1500,
     priceLabel: "$15",
     featured: true,
-    features: ["Unlimited invoices", "AI generation", "Branded templates", "Dashboard analytics"],
+    features: ["Unlimited AI invoices", "Branded templates & logo", "Dashboard analytics", "Everything in Starter"],
   },
   {
     id: "business",
@@ -38,7 +38,13 @@ export const PLANS: Plan[] = [
     who: "Agencies & multi-client teams",
     amount: 3900,
     priceLabel: "$39",
-    features: ["Multiple business profiles", "Team seats", "Priority support", "Advanced reporting"],
+    features: [
+      "Up to 10 business profiles",
+      "5 team seats",
+      "Priority support",
+      "Advanced reporting & CSV export",
+      "Everything in Professional",
+    ],
   },
   {
     id: "enterprise",
@@ -57,3 +63,68 @@ export type PaidPlanId = (typeof PAID_PLAN_IDS)[number];
 export function getPlan(id: string): Plan | undefined {
   return PLANS.find((p) => p.id === id);
 }
+
+/** What each plan unlocks. The single source of truth for feature gating. */
+export type Entitlements = {
+  /** AI generations per calendar month; null = unlimited */
+  monthlyInvoiceLimit: number | null;
+  maxProfiles: number;
+  brandedTemplates: boolean;
+  analytics: boolean;
+  advancedReporting: boolean;
+  /** Total seats including the owner; 1 = no team */
+  teamSeats: number;
+  prioritySupport: boolean;
+};
+
+export const ENTITLEMENTS: Record<PlanId, Entitlements> = {
+  starter: {
+    monthlyInvoiceLimit: 5,
+    maxProfiles: 1,
+    brandedTemplates: false,
+    analytics: false,
+    advancedReporting: false,
+    teamSeats: 1,
+    prioritySupport: false,
+  },
+  professional: {
+    monthlyInvoiceLimit: null,
+    maxProfiles: 1,
+    brandedTemplates: true,
+    analytics: true,
+    advancedReporting: false,
+    teamSeats: 1,
+    prioritySupport: false,
+  },
+  business: {
+    monthlyInvoiceLimit: null,
+    maxProfiles: 10,
+    brandedTemplates: true,
+    analytics: true,
+    advancedReporting: true,
+    teamSeats: 5,
+    prioritySupport: true,
+  },
+  enterprise: {
+    monthlyInvoiceLimit: null,
+    maxProfiles: 50,
+    brandedTemplates: true,
+    analytics: true,
+    advancedReporting: true,
+    teamSeats: 50,
+    prioritySupport: true,
+  },
+};
+
+export function isPaidPlanId(id: string): id is PaidPlanId {
+  return (PAID_PLAN_IDS as readonly string[]).includes(id);
+}
+
+/** Shape returned by GET /api/account and used by client components. */
+export type AccountInfo = {
+  plan: PlanId;
+  planName: string;
+  role: "none" | "owner" | "member";
+  entitlements: Entitlements;
+  usage: { used: number; limit: number | null; month: string };
+};

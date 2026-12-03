@@ -1,24 +1,18 @@
+import { getCurrentAccount } from "@/lib/session";
 import { getStripe } from "@/lib/stripe";
 
-/**
- * Opens the Stripe Customer Portal (update card, switch plan, cancel).
- * Until accounts exist we identify the customer by their Checkout Session ID.
- */
+/** Opens the Stripe Customer Portal (update card, invoices, cancel) for the plan owner. */
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
-  const form = await request.formData();
-  const sessionId = String(form.get("session_id") ?? "");
 
   try {
-    const stripe = getStripe();
-    const checkout = await stripe.checkout.sessions.retrieve(sessionId);
-    const customer =
-      typeof checkout.customer === "string" ? checkout.customer : checkout.customer?.id;
-    if (!customer) throw new Error("Checkout Session has no customer");
-
-    const portal = await stripe.billingPortal.sessions.create({
-      customer,
-      return_url: `${origin}/checkout/success?session_id=${encodeURIComponent(sessionId)}`,
+    const account = await getCurrentAccount();
+    if (account.role !== "owner" || !account.customerId) {
+      return Response.redirect(`${origin}/account?notice=no_billing`, 303);
+    }
+    const portal = await getStripe().billingPortal.sessions.create({
+      customer: account.customerId,
+      return_url: `${origin}/account`,
     });
     return Response.redirect(portal.url, 303);
   } catch (error) {

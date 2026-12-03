@@ -1,25 +1,45 @@
 import Stripe from "stripe";
-import { PAID_PLAN_IDS, type PaidPlanId } from "@/lib/plans";
-import { getStripe, planLineItem, StripeNotConfiguredError } from "@/lib/stripe";
+import { isPaidPlanId } from "@/lib/plans";
+import { forgetSubscription, getCurrentAccount } from "@/lib/session";
+import {
+  changeSubscriptionPlan,
+  getStripe,
+  planLineItem,
+  StripeNotConfiguredError,
+} from "@/lib/stripe";
 
 /**
- * Starts a Stripe Checkout subscription for a plan.
- * Called by a plain <form method="post"> on the pricing section, so it works without JS.
+ * Starts a Stripe Checkout subscription for a plan, or switches an existing subscription.
+ * Called by a plain <form method="post">, so it works without JS.
  */
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
   const form = await request.formData();
   const plan = String(form.get("plan") ?? "");
 
-  if (!PAID_PLAN_IDS.includes(plan as PaidPlanId)) {
+  if (!isPaidPlanId(plan)) {
     return Response.redirect(`${origin}/checkout/canceled?error=invalid_plan`, 303);
   }
 
   try {
+    // Already subscribed in this browser: change the plan instead of a second subscription.
+    const account = await getCurrentAccount();
+    if (account.role === "member") {
+      return Response.redirect(`${origin}/account?notice=member_cannot_change`, 303);
+    }
+    if (account.role === "owner" && account.subscription && account.plan !== "starter") {
+      if (account.plan === plan) {
+        return Response.redirect(`${origin}/account?notice=already_on_plan`, 303);
+      }
+      await changeSubscriptionPlan(account.subscription.id, plan);
+      forgetSubscription(account.subscription.id);
+      return Response.redirect(`${origin}/account?notice=plan_changed`, 303);
+    }
+
     const session = await getStripe().checkout.sessions.create({
       mode: "subscription",
-      line_items: [planLineItem(plan as PaidPlanId)],
-      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      line_items: [await planLineItem(plan)],
+      success_url: `${origin}/api/checkout/complete?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/canceled`,
       allow_promotion_codes: true,
       billing_address_collection: "auto",
