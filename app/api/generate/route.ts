@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { CURRENCIES, InvoiceDraftSchema } from "@/lib/invoice";
+import { getCurrentAccount, incrementUsage, readUsage } from "@/lib/session";
 
 const client = new Anthropic();
 
@@ -33,6 +34,20 @@ export async function POST(request: Request) {
     );
   }
   const { prompt, defaultCurrency, today } = body.data;
+
+  // Starter has a monthly AI quota; paid plans are unlimited.
+  const [account, usage] = await Promise.all([getCurrentAccount(), readUsage()]);
+  const limit = account.entitlements.monthlyInvoiceLimit;
+  if (limit !== null && usage.used >= limit) {
+    return Response.json(
+      {
+        error: `You've used all ${limit} AI invoices included in Starter this month. Upgrade to Professional for unlimited invoices.`,
+        code: "limit_reached",
+        usage: { used: usage.used, limit },
+      },
+      { status: 402 },
+    );
+  }
 
   try {
     const response = await client.beta.messages.parse({
@@ -78,7 +93,9 @@ export async function POST(request: Request) {
         unitPrice: 0,
       });
     }
-    return Response.json({ draft });
+    // Only successful generations count toward the quota.
+    const used = limit !== null ? await incrementUsage() : usage.used;
+    return Response.json({ draft, usage: { used, limit } });
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) {
       console.error("Anthropic auth failed:", error.message);
