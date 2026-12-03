@@ -1,69 +1,283 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const problems = [
+  "Time lost on formatting, calculations, and repetitive data entry instead of billable work.",
+  "Inconsistent, unprofessional-looking invoices that delay payment and damage credibility.",
+  "Errors in tax handling, currency, and totals that create disputes.",
+  "Fragmented tools, with no unified view of who owes what.",
+];
+
+const pillars = [
+  {
+    title: "Intelligent Generation",
+    body: "Describe work the way you naturally think about it, not the way a form dictates. Generative AI drafts the line items, taxes, currency and terms.",
+  },
+  {
+    title: "Complete Invoice Lifecycle",
+    body: "Create, edit, track and organize invoices, with reusable business profiles so branding, tax details and client info are never re-entered.",
+  },
+  {
+    title: "Business Visibility",
+    body: "A dashboard gives you an at-a-glance view of billing activity, turning invoices into a source of insight instead of a paper trail.",
+  },
+];
+
+const values = [
+  ["Speed", "A polished invoice from a plain-language description in seconds, not minutes."],
+  ["Simplicity", "No accounting expertise or complex setup required to get started."],
+  ["Professionalism", "Consistent, branded invoices that build client trust and support faster payment."],
+  ["Accuracy", "Totals, taxes and discounts calculated exactly, every time."],
+  ["Accessibility", "Cloud-based and available from any device, with secure account-based access."],
+  ["International", "Native USD and EUR support built for cross-border US and European business."],
+];
+
+const plans = [
+  {
+    name: "Starter",
+    who: "Freelancers & solo founders",
+    price: "Free",
+    features: ["Up to 5 invoices/month", "1 business profile", "USD / EUR"],
+  },
+  {
+    name: "Professional",
+    who: "Growing small businesses",
+    price: "$15",
+    featured: true,
+    features: ["Unlimited invoices", "AI generation", "Branded templates", "Dashboard analytics"],
+  },
+  {
+    name: "Business",
+    who: "Agencies & multi-client teams",
+    price: "$39",
+    features: ["Multiple business profiles", "Team seats", "Priority support", "Advanced reporting"],
+  },
+  {
+    name: "Enterprise",
+    who: "High-volume organizations",
+    price: "Custom",
+    features: ["API access", "Custom integrations", "SLA", "Dedicated onboarding"],
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-2 lg:py-28">
+          <div>
+            <p className="mb-4 inline-block rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
+              AI invoicing for freelancers &amp; small businesses
+            </p>
+            <h1 className="text-4xl font-bold leading-tight tracking-tight text-navy sm:text-5xl">
+              Describe the work.
+              <br />
+              <span className="text-brand">Get the invoice.</span>
+            </h1>
+            <p className="mt-6 max-w-lg text-lg leading-8 text-slate-600">
+              Skip the rigid forms and spreadsheet templates. Tell PromptToInvoice what you did, and
+              AI drafts a complete invoice with line items, taxes, currency and terms in seconds.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/create"
+                className="rounded-full bg-brand px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-dark"
+              >
+                Create your first invoice
+              </Link>
+              <Link
+                href="#how"
+                className="rounded-full border border-slate-200 px-6 py-3 font-medium text-navy hover:bg-slate-50"
+              >
+                See how it works
+              </Link>
+            </div>
+          </div>
+
+          {/* Demo card */}
+          <div className="relative">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-xl shadow-brand/5">
+              <div className="rounded-xl bg-white p-4 text-sm text-slate-700 ring-1 ring-slate-200">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  You type
+                </span>
+                “10 hours of consulting for Acme Corp at $120/hour, due in 30 days”
+              </div>
+              <div className="my-3 text-center text-brand">↓</div>
+              <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <div className="text-xs text-slate-400">Bill to</div>
+                    <div className="font-semibold text-navy">Acme Corp</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs text-slate-400">Due</div>
+                    <div className="font-medium text-navy">in 30 days</div>
+                  </div>
+                </div>
+                <div className="flex justify-between py-3 text-sm text-slate-700">
+                  <span>Consulting services · 10 × $120.00</span>
+                  <span>$1,200.00</span>
+                </div>
+                <div className="flex justify-between border-t border-slate-100 pt-3 font-semibold text-navy">
+                  <span>Total</span>
+                  <span>$1,200.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="mx-auto max-w-6xl px-6 pb-16">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4">
+          {[
+            ["2", "Core markets: US & Europe"],
+            ["USD / EUR", "Native currency support"],
+            ["Seconds", "From prompt to invoice"],
+            ["SaaS", "Simple monthly plans"],
+          ].map(([big, small]) => (
+            <div key={small} className="bg-brand-soft/60 px-4 py-5 text-center">
+              <div className="text-2xl font-bold text-brand">{big}</div>
+              <div className="mt-1 text-xs text-slate-600">{small}</div>
+            </div>
+          ))}
+        </div>
+        </div>
+      </section>
+
+      {/* Problem */}
+      <section className="mx-auto max-w-6xl px-6 py-20">
+        <div className="grid gap-12 lg:grid-cols-2">
+          <div>
+            <h2 className="text-3xl font-bold text-navy">The problem we solve</h2>
+            <p className="mt-4 text-lg italic text-slate-600">
+              Billing is one of the most repetitive, error-prone tasks in running a small business,
+              and existing tools weren’t built to make it effortless.
+            </p>
+            <p className="mt-4 text-slate-600">
+              Existing invoicing software still requires manual form-filling. None of it lets you
+              simply describe what you did and receive a finished invoice. That’s the gap we close.
+            </p>
+          </div>
+          <ul className="space-y-3">
+            {problems.map((p) => (
+              <li key={p} className="flex gap-3 rounded-xl bg-white p-4 text-slate-700 ring-1 ring-slate-200">
+                <span className="mt-0.5 text-red-400">✕</span>
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Solution */}
+      <section id="how" className="bg-white py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <h2 className="text-3xl font-bold text-navy">Our solution</h2>
+          <p className="mt-4 max-w-3xl text-slate-600">
+            A conversational AI engine paired with a purpose-built invoicing workflow, organized
+            around three pillars:
           </p>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {pillars.map((p, i) => (
+              <div key={p.title} className="rounded-2xl border border-slate-200 p-6">
+                <div className="mb-4 grid h-10 w-10 place-items-center rounded-lg bg-brand-soft font-bold text-brand">
+                  {i + 1}
+                </div>
+                <h3 className="text-lg font-semibold text-navy">{p.title}</h3>
+                <p className="mt-2 text-slate-600">{p.body}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Value proposition */}
+      <section className="mx-auto max-w-6xl px-6 py-20">
+        <h2 className="text-3xl font-bold text-navy">Why PromptToInvoice</h2>
+        <p className="mt-4 max-w-3xl text-slate-600">
+          Spreadsheets are too manual and full accounting suites are too complex. We sit deliberately
+          in between: powerful enough to look professional, simple enough to use in minutes.
+        </p>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {values.map(([title, body]) => (
+            <div key={title} className="rounded-xl bg-white p-5 ring-1 ring-slate-200">
+              <h3 className="font-semibold text-brand">{title}</h3>
+              <p className="mt-1 text-sm text-slate-600">{body}</p>
+            </div>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="bg-white py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <h2 className="text-center text-3xl font-bold text-navy">Simple, predictable pricing</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-slate-600">
+            Start free. Upgrade when your business grows.
+          </p>
+          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {plans.map((plan) => (
+              <div
+                key={plan.name}
+                className={`flex flex-col rounded-2xl p-6 ${
+                  plan.featured
+                    ? "bg-navy text-white shadow-xl ring-2 ring-brand"
+                    : "border border-slate-200 bg-white"
+                }`}
+              >
+                <h3 className={`font-semibold ${plan.featured ? "text-white" : "text-navy"}`}>
+                  {plan.name}
+                </h3>
+                <p className={`text-sm ${plan.featured ? "text-slate-300" : "text-slate-500"}`}>
+                  {plan.who}
+                </p>
+                <div className="my-6">
+                  <span className="text-4xl font-bold">{plan.price}</span>
+                  {plan.price.startsWith("$") && (
+                    <span className={plan.featured ? "text-slate-300" : "text-slate-500"}> /month</span>
+                  )}
+                </div>
+                <ul className="flex-1 space-y-2 text-sm">
+                  {plan.features.map((f) => (
+                    <li key={f} className="flex gap-2">
+                      <span className="text-brand">✓</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/create"
+                  className={`mt-6 rounded-full px-4 py-2 text-center text-sm font-medium ${
+                    plan.featured
+                      ? "bg-brand text-white hover:bg-brand-dark"
+                      : "border border-slate-200 text-navy hover:bg-slate-50"
+                  }`}
+                >
+                  {plan.price === "Custom" ? "Contact us" : "Get started"}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="mx-auto max-w-6xl px-6 py-20">
+        <div className="rounded-3xl bg-navy px-8 py-14 text-center text-white">
+          <h2 className="text-3xl font-bold">Getting paid should never be the hard part.</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-slate-300">
+            Turn a routine administrative task into a fast, professional part of your day.
+          </p>
+          <Link
+            href="/create"
+            className="mt-8 inline-block rounded-full bg-brand px-6 py-3 font-medium hover:bg-brand-dark"
+          >
+            Try it now, free
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }
