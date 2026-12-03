@@ -98,8 +98,10 @@ export async function POST(request: Request) {
     }
     if (error instanceof Anthropic.APIError) {
       console.error(`Anthropic API error ${error.status}:`, error.message);
+      const detail =
+        process.env.NODE_ENV !== "production" ? ` (${error.status}: ${error.message})` : "";
       return Response.json(
-        { error: "The AI service returned an error. Please try again." },
+        { error: `The AI service returned an error. Please try again.${detail}` },
         { status: 502 },
       );
     }

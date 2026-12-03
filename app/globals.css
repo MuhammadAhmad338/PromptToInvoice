@@ -13,7 +13,7 @@
   --color-brand-dark: #2c58c0;
   --color-brand-soft: #eef2fc;
   --font-sans: var(--font-google-sans-flex), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-google-sans-code), ui-monospace, monospace;
 }
 
 body {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, PAID_PLAN_IDS, PLANS, type PaidPlanId } from "@/lib/plans";
 
 const problems = [
   "Time lost on formatting, calculations, and repetitive data entry instead of billable work.",
@@ -31,33 +32,6 @@ const values = [
   ["International", "Native USD and EUR support built for cross-border US and European business."],
 ];
 
-const plans = [
-  {
-    name: "Starter",
-    who: "Freelancers & solo founders",
-    price: "Free",
-    features: ["Up to 5 invoices/month", "1 business profile", "USD / EUR"],
-  },
-  {
-    name: "Professional",
-    who: "Growing small businesses",
-    price: "$15",
-    featured: true,
-    features: ["Unlimited invoices", "AI generation", "Branded templates", "Dashboard analytics"],
-  },
-  {
-    name: "Business",
-    who: "Agencies & multi-client teams",
-    price: "$39",
-    features: ["Multiple business profiles", "Team seats", "Priority support", "Advanced reporting"],
-  },
-  {
-    name: "Enterprise",
-    who: "High-volume organizations",
-    price: "Custom",
-    features: ["API access", "Custom integrations", "SLA", "Dedicated onboarding"],
-  },
-];
 
 export default function Home() {
   return (
@@ -218,7 +192,7 @@ export default function Home() {
             Start free. Upgrade when your business grows.
           </p>
           <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {plans.map((plan) => (
+            {PLANS.map((plan) => (
               <div
                 key={plan.name}
                 className={`flex flex-col rounded-2xl p-6 ${
@@ -234,8 +208,8 @@ export default function Home() {
                   {plan.who}
                 </p>
                 <div className="my-6">
-                  <span className="text-4xl font-bold">{plan.price}</span>
-                  {plan.price.startsWith("$") && (
+                  <span className="text-4xl font-bold">{plan.priceLabel}</span>
+                  {plan.amount !== null && (
                     <span className={plan.featured ? "text-slate-300" : "text-slate-500"}> /month</span>
                   )}
                 </div>
@@ -247,16 +221,7 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href="/create"
-                  className={`mt-6 rounded-full px-4 py-2 text-center text-sm font-medium ${
-                    plan.featured
-                      ? "bg-brand text-white hover:bg-brand-dark"
-                      : "border border-slate-200 text-navy hover:bg-slate-50"
-                  }`}
-                >
-                  {plan.price === "Custom" ? "Contact us" : "Get started"}
-                </Link>
+                <PlanButton planId={plan.id} featured={plan.featured} />
               </div>
             ))}
           </div>
@@ -279,5 +244,36 @@ export default function Home() {
         </div>
       </section>
     </main>
+  );
+}
+
+function PlanButton({ planId, featured }: { planId: string; featured?: boolean }) {
+  const cls = `mt-6 w-full rounded-full px-4 py-2 text-center text-sm font-medium ${
+    featured
+      ? "bg-brand text-white hover:bg-brand-dark"
+      : "border border-slate-200 text-navy hover:bg-slate-50"
+  }`;
+
+  if (PAID_PLAN_IDS.includes(planId as PaidPlanId)) {
+    return (
+      <form action="/api/checkout" method="post" className="mt-6">
+        <input type="hidden" name="plan" value={planId} />
+        <button type="submit" className={cls.replace("mt-6 ", "")}>
+          Subscribe
+        </button>
+      </form>
+    );
+  }
+  if (planId === "enterprise") {
+    return (
+      <a href={`mailto:${CONTACT_EMAIL}?subject=PromptToInvoice%20Enterprise`} className={cls}>
+        Contact us
+      </a>
+    );
+  }
+  return (
+    <Link href="/create" className={cls}>
+      Get started free
+    </Link>
   );
 }

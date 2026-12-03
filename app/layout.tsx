@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Geist_Mono, Google_Sans_Flex } from "next/font/google";
+import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 import "./globals.css";
 
 const googleSansFlex = Google_Sans_Flex({
@@ -8,8 +8,8 @@ const googleSansFlex = Google_Sans_Flex({
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const googleSansCode = Google_Sans_Code({
+  variable: "--font-google-sans-code",
   subsets: ["latin"],
 });
 
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${googleSansFlex.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${googleSansFlex.variable} ${googleSansCode.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <header className="no-print sticky top-0 z-20 border-b border-black/5 bg-white/80 backdrop-blur">

@@ -21,7 +21,9 @@ export const InvoiceDraftSchema = z.object({
       z.object({
         description: z.string(),
         quantity: z.number(),
-        unitPrice: z.number().describe("Price per unit, in the invoice currency"),
+        unitPrice: z
+          .number()
+          .describe("Price per unit, in the invoice currency"),
       }),
     )
     .describe("At least one line item"),
@@ -53,9 +55,14 @@ export type Invoice = InvoiceDraft & {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function computeTotals(inv: Pick<Invoice, "lineItems" | "taxRate" | "discount">) {
+export function computeTotals(
+  inv: Pick<Invoice, "lineItems" | "taxRate" | "discount">,
+) {
   const subtotal = round2(
-    inv.lineItems.reduce((sum, li) => sum + (li.quantity || 0) * (li.unitPrice || 0), 0),
+    inv.lineItems.reduce(
+      (sum, li) => sum + (li.quantity || 0) * (li.unitPrice || 0),
+      0,
+    ),
   );
   const discount = round2(Math.min(Math.max(inv.discount || 0, 0), subtotal));
   const taxable = subtotal - discount;
@@ -73,7 +80,11 @@ export function formatMoney(amount: number, currency: Currency) {
 export function formatDate(iso: string) {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 export function newInvoiceNumber() {
