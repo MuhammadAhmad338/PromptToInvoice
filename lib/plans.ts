@@ -64,7 +64,10 @@ export function getPlan(id: string): Plan | undefined {
   return PLANS.find((p) => p.id === id);
 }
 
-/** What each plan unlocks. The single source of truth for feature gating. */
+/**
+ * What each plan unlocks, for display. The API enforces the same limits
+ * (PromptToInvoice-Backend repo, src/shared/plans.ts): change both together.
+ */
 export type Entitlements = {
   /** AI generations per calendar month; null = unlimited */
   monthlyInvoiceLimit: number | null;

@@ -4,6 +4,9 @@ export const CURRENCIES = ["USD", "EUR"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
 /**
+ * The API validates invoices with the same schema (PromptToInvoice-Backend repo,
+ * src/shared/invoice.ts): change both together.
+ *
  * What the AI fills in. Totals are deliberately NOT part of this schema:
  * we compute them in code so the math is always exact.
  */
