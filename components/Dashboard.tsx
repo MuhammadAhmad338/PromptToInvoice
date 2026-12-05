@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useAccount } from "@/lib/useAccount";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { CURRENCIES, formatDate, formatMoney, sumByCurrency, type Currency } from "@/lib/invoice";
 import { invoiceTotal, useInvoices, useProfiles, type InvoiceStatus, type SavedInvoice } from "@/lib/store";
-import { useAccount } from "@/lib/useAccount";
 
 const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6";
 
@@ -27,7 +27,7 @@ const RANGES = [
 ] as const;
 type RangeId = (typeof RANGES)[number]["id"];
 
-const noopSubscribe = () => () => {};
+const noopSubscribe = () => () => { };
 
 /** Reads the clock and the account's saved data, so it renders after hydration. */
 export default function Dashboard() {
@@ -411,119 +411,119 @@ function InvoiceList({
         </div>
       ) : (
         <>
-        {/* Phones: one card per invoice */}
-        <ul className="mt-4 divide-y divide-slate-100 md:hidden">
-          {invoices.map((s) => (
-            <li key={s.id} className="py-3">
-              <div className="flex items-start justify-between gap-3">
-                <Link href={`/create?invoice=${s.id}`} className="min-w-0">
-                  <div className="truncate font-medium text-navy">{s.invoice.client.name || "Client"}</div>
-                  <div className="font-mono text-xs text-slate-500">{s.invoice.number}</div>
-                </Link>
-                <div className="shrink-0 text-right font-semibold tabular-nums text-navy">
-                  {formatMoney(invoiceTotal(s), s.invoice.currency)}
-                </div>
-              </div>
-              <div className="mt-1 text-xs text-slate-500">
-                Due {formatDate(s.invoice.dueDate)}
-                {isOverdue(s, today) && (
-                  <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700">⚠ Overdue</span>
-                )}
-              </div>
-              <div className="mt-2 flex items-center gap-2">
-                <select
-                  value={s.status}
-                  onChange={(e) => setStatus(s.id, e.target.value as InvoiceStatus)}
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-navy"
-                  aria-label={`Status of ${s.invoice.number}`}
-                >
-                  {Object.entries(STATUS_LABEL).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-                <Link
-                  href={`/create?invoice=${s.id}`}
-                  className="ml-auto rounded-full border border-slate-200 px-4 py-1.5 text-sm font-medium text-brand"
-                >
-                  Open
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm(`Delete invoice ${s.invoice.number}?`)) remove(s.id);
-                  }}
-                  className="rounded-full px-3 py-1.5 text-sm text-slate-400 hover:text-red-600"
-                >
-                  Delete
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-4 hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[40rem] text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-                <th className="py-2 pr-3 font-medium">Invoice</th>
-                <th className="py-2 pr-3 font-medium">Client</th>
-                <th className="py-2 pr-3 font-medium">Issued</th>
-                <th className="py-2 pr-3 font-medium">Due</th>
-                <th className="py-2 pr-3 text-right font-medium">Total</th>
-                <th className="py-2 pr-3 font-medium">Status</th>
-                <th className="py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((s) => (
-                <tr key={s.id} className="border-b border-slate-100">
-                  <td className="py-2.5 pr-3 font-mono text-xs text-slate-600">{s.invoice.number}</td>
-                  <td className="py-2.5 pr-3 text-navy">{s.invoice.client.name || "Client"}</td>
-                  <td className="py-2.5 pr-3 text-slate-600">{formatDate(s.invoice.issueDate)}</td>
-                  <td className="py-2.5 pr-3 text-slate-600">
-                    {formatDate(s.invoice.dueDate)}
-                    {isOverdue(s, today) && (
-                      <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">⚠ Overdue</span>
-                    )}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right tabular-nums text-navy">
+          {/* Phones: one card per invoice */}
+          <ul className="mt-4 divide-y divide-slate-100 md:hidden">
+            {invoices.map((s) => (
+              <li key={s.id} className="py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <Link href={`/create?invoice=${s.id}`} className="min-w-0">
+                    <div className="truncate font-medium text-navy">{s.invoice.client.name || "Client"}</div>
+                    <div className="font-mono text-xs text-slate-500">{s.invoice.number}</div>
+                  </Link>
+                  <div className="shrink-0 text-right font-semibold tabular-nums text-navy">
                     {formatMoney(invoiceTotal(s), s.invoice.currency)}
-                  </td>
-                  <td className="py-2.5 pr-3">
-                    <select
-                      value={s.status}
-                      onChange={(e) => setStatus(s.id, e.target.value as InvoiceStatus)}
-                      className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-navy"
-                      aria-label={`Status of ${s.invoice.number}`}
-                    >
-                      {Object.entries(STATUS_LABEL).map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="whitespace-nowrap py-2.5 text-right">
-                    <Link href={`/create?invoice=${s.id}`} className="font-medium text-brand hover:underline">
-                      Open
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (confirm(`Delete invoice ${s.invoice.number}?`)) remove(s.id);
-                      }}
-                      className="ml-3 text-slate-400 hover:text-red-600"
-                    >
-                      Delete
-                    </button>
-                  </td>
+                  </div>
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  Due {formatDate(s.invoice.dueDate)}
+                  {isOverdue(s, today) && (
+                    <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700">⚠ Overdue</span>
+                  )}
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <select
+                    value={s.status}
+                    onChange={(e) => setStatus(s.id, e.target.value as InvoiceStatus)}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-navy"
+                    aria-label={`Status of ${s.invoice.number}`}
+                  >
+                    {Object.entries(STATUS_LABEL).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                  <Link
+                    href={`/create?invoice=${s.id}`}
+                    className="ml-auto rounded-full border border-slate-200 px-4 py-1.5 text-sm font-medium text-brand"
+                  >
+                    Open
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm(`Delete invoice ${s.invoice.number}?`)) remove(s.id);
+                    }}
+                    className="rounded-full px-3 py-1.5 text-sm text-slate-400 hover:text-red-600"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-4 hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[40rem] text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <th className="py-2 pr-3 font-medium">Invoice</th>
+                  <th className="py-2 pr-3 font-medium">Client</th>
+                  <th className="py-2 pr-3 font-medium">Issued</th>
+                  <th className="py-2 pr-3 font-medium">Due</th>
+                  <th className="py-2 pr-3 text-right font-medium">Total</th>
+                  <th className="py-2 pr-3 font-medium">Status</th>
+                  <th className="py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {invoices.map((s) => (
+                  <tr key={s.id} className="border-b border-slate-100">
+                    <td className="py-2.5 pr-3 font-mono text-xs text-slate-600">{s.invoice.number}</td>
+                    <td className="py-2.5 pr-3 text-navy">{s.invoice.client.name || "Client"}</td>
+                    <td className="py-2.5 pr-3 text-slate-600">{formatDate(s.invoice.issueDate)}</td>
+                    <td className="py-2.5 pr-3 text-slate-600">
+                      {formatDate(s.invoice.dueDate)}
+                      {isOverdue(s, today) && (
+                        <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">⚠ Overdue</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums text-navy">
+                      {formatMoney(invoiceTotal(s), s.invoice.currency)}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <select
+                        value={s.status}
+                        onChange={(e) => setStatus(s.id, e.target.value as InvoiceStatus)}
+                        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-navy"
+                        aria-label={`Status of ${s.invoice.number}`}
+                      >
+                        {Object.entries(STATUS_LABEL).map(([v, l]) => (
+                          <option key={v} value={v}>
+                            {l}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 text-right">
+                      <Link href={`/create?invoice=${s.id}`} className="font-medium text-brand hover:underline">
+                        Open
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Delete invoice ${s.invoice.number}?`)) remove(s.id);
+                        }}
+                        className="ml-3 text-slate-400 hover:text-red-600"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>
@@ -549,28 +549,28 @@ function Table({ head, rows, empty }: { head: string[]; rows: (string | number)[
   if (rows.length === 0) return <p className="mt-4 text-sm text-slate-400">{empty ?? "Nothing to show."}</p>;
   return (
     <div className="mt-4 overflow-x-auto">
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-          {head.map((h, i) => (
-            <th key={h} className={`py-2 font-medium ${i > 0 ? "text-right" : ""}`}>
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, ri) => (
-          <tr key={ri} className="border-b border-slate-100">
-            {r.map((cell, i) => (
-              <td key={i} className={`py-2 ${i > 0 ? "text-right tabular-nums text-navy" : "text-slate-700"}`}>
-                {cell}
-              </td>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+            {head.map((h, i) => (
+              <th key={h} className={`py-2 font-medium ${i > 0 ? "text-right" : ""}`}>
+                {h}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r, ri) => (
+            <tr key={ri} className="border-b border-slate-100">
+              {r.map((cell, i) => (
+                <td key={i} className={`py-2 ${i > 0 ? "text-right tabular-nums text-navy" : "text-slate-700"}`}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
