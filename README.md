@@ -68,6 +68,59 @@ stripe listen --forward-to localhost:4000/api/webhooks/stripe
 
 Put the printed `whsec_...` secret in `STRIPE_WEBHOOK_SECRET` in `backend/.env`.
 
+## Deploy
+
+Three pieces: the database on **Neon**, the API on **Render**, the frontend on **Vercel**.
+Deploy the API first; the frontend needs its URL.
+
+### 1. Database (Neon)
+
+Use a Neon project. Copy two connection strings from **Connect**:
+the pooled one (host contains `-pooler`) for `DATABASE_URL`, and the same one with
+**Connection pooling** switched off for `DIRECT_URL` (used by migrations).
+Change `sslmode=require` to `sslmode=verify-full` in both (same security, no driver warning).
+
+### 2. API (Render)
+
+1. Push the repo to GitHub.
+2. On <https://render.com>: **New → Blueprint**, pick the repo. Render reads `render.yaml`.
+3. Fill in the secret values it asks for (same as `backend/.env`). `JWT_SECRET` is generated.
+   Set `FRONTEND_URL` to your Vercel URL once you have it (step 3), then redeploy.
+4. Every deploy installs dependencies, runs `prisma migrate deploy` and starts the API.
+   Check `https://<your-api>.onrender.com/api/health` returns `{"ok":true}`.
+
+Render's free plan sleeps after 15 minutes idle, so the first request after a pause takes
+~30 s. Use a paid instance for real customers.
+
+### 3. Frontend (Vercel)
+
+1. On <https://vercel.com>: **Add New → Project**, import the repo (root directory: the repo root).
+2. Add the environment variable `BACKEND_URL=https://<your-api>.onrender.com`, then deploy.
+   `/api/*` rewrites are built from it, so redeploy after changing it.
+3. Put the Vercel URL in the API's `FRONTEND_URL` on Render.
+
+### 4. Google sign-in
+
+In the Google Cloud console, add to the OAuth client:
+- Authorized JavaScript origin: `https://<your-domain>`
+- Authorized redirect URI: `https://<your-domain>/api/auth/google/callback`
+
+Then **Publish app** on the consent screen so any Google account can sign in.
+
+### 5. Stripe
+
+- Use live keys (`sk_live_...`) in `STRIPE_SECRET_KEY` when you start charging.
+- Webhook: Stripe Dashboard → **Developers → Webhooks → Add endpoint**
+  `https://<your-api>.onrender.com/api/webhooks/stripe` with events
+  `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+  `customer.subscription.deleted`, `invoice.payment_failed`. Put its signing secret in
+  `STRIPE_WEBHOOK_SECRET` on Render.
+- Enable the Customer Portal: Stripe **Settings → Billing → Customer portal**.
+
+### Custom domain
+
+Add the domain in Vercel, then update `FRONTEND_URL` on Render and the Google OAuth URLs.
+
 ## AI
 
 `POST /api/generate` uses the OpenAI-compatible provider in `AIML_*` (e.g. Google Gemini) when

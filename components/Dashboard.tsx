@@ -390,9 +390,25 @@ function InvoiceList({
         </span>
       </div>
       {invoices.length === 0 ? (
-        <p className="mt-6 text-center text-sm text-slate-400">
-          No saved invoices yet. Create one and press “Save to dashboard”.
-        </p>
+        <div className="mt-4 flex flex-col items-center rounded-xl border border-dashed border-slate-200 px-6 py-12 text-center">
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand" aria-hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+              <path d="M14 3v5h5M9 13h6M9 17h4" />
+            </svg>
+          </div>
+          <h3 className="mt-4 font-semibold text-navy">No invoices yet</h3>
+          <p className="mt-1 max-w-sm text-sm text-slate-500">
+            Describe your work in a sentence and AI drafts the invoice. Save it and it shows up here, ready to
+            track until it’s paid.
+          </p>
+          <Link
+            href="/create"
+            className="mt-5 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark"
+          >
+            Create your first invoice
+          </Link>
+        </div>
       ) : (
         <>
         {/* Phones: one card per invoice */}

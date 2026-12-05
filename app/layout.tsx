@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
-import AuthNav from "@/components/AuthNav";
-import MobileMenu from "@/components/MobileMenu";
+import { Suspense } from "react";
+import SiteNav, { SiteNavFallback } from "@/components/SiteNav";
 import "./globals.css";
 
 const googleSansFlex = Google_Sans_Flex({
@@ -42,34 +42,32 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               <span className="truncate">PromptToInvoice</span>
             </Link>
-            <div className="flex items-center gap-2 text-sm md:gap-6">
-              <Link href="/#how" className="hidden text-slate-600 hover:text-navy md:block">
-                How it works
-              </Link>
-              <Link href="/#pricing" className="hidden text-slate-600 hover:text-navy md:block">
-                Pricing
-              </Link>
-              <Link href="/dashboard" className="hidden text-slate-600 hover:text-navy md:block">
-                Dashboard
-              </Link>
-              <Link href="/account" className="hidden text-slate-600 hover:text-navy md:block">
-                Account
-              </Link>
-              <AuthNav />
-              <Link
-                href="/create"
-                className="shrink-0 whitespace-nowrap rounded-full bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark"
-              >
-                <span className="sm:hidden">Create</span>
-                <span className="hidden sm:inline">Create invoice</span>
-              </Link>
-              <MobileMenu />
-            </div>
+            <Suspense fallback={<SiteNavFallback />}>
+              <SiteNav />
+            </Suspense>
           </nav>
         </header>
         <div className="flex flex-1 flex-col">{children}</div>
-        <footer className="no-print border-t border-black/5 bg-white px-4 py-8 text-center text-sm text-slate-500">
-          PromptToInvoice · Built for freelancers and small businesses in the US &amp; Europe
+        <footer className="no-print border-t border-black/5 bg-white">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm sm:px-6 md:flex-row md:items-start md:justify-between">
+            <div className="max-w-xs">
+              <div className="flex items-center gap-2 font-semibold text-navy">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-xs font-bold text-white">P</span>
+                PromptToInvoice
+              </div>
+              <p className="mt-2 text-slate-500">
+                Describe the work, get the invoice. Built for freelancers and small businesses in the US &amp; Europe.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-slate-600">
+              <Link href="/#how" className="hover:text-navy">How it works</Link>
+              <Link href="/dashboard" className="hover:text-navy">Dashboard</Link>
+              <Link href="/#pricing" className="hover:text-navy">Pricing</Link>
+              <Link href="/create" className="hover:text-navy">New invoice</Link>
+              <Link href="/signup" className="hover:text-navy">Create account</Link>
+              <Link href="/account" className="hover:text-navy">Account</Link>
+            </div>
+          </div>
         </footer>
       </body>
     </html>

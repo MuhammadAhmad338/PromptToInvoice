@@ -1,0 +1,43 @@
+# Render Blueprint for the Express API (backend/). The Next.js frontend deploys to Vercel.
+# Render → New → Blueprint → pick this repo. Fill in the secret values when prompted.
+services:
+  - type: web
+    name: promptoinvoice-api
+    runtime: node
+    plan: free
+    # Same AWS region as the Neon database (us-east-2) keeps queries fast.
+    region: ohio
+    # The API imports lib/plans.ts and lib/invoice.ts from the repo root, so root deps are installed too.
+    buildCommand: npm ci --omit=dev --ignore-scripts && cd backend && npm ci && npx prisma migrate deploy
+    startCommand: cd backend && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Public URL of the Vercel frontend, e.g. https://promptoinvoice.vercel.app
+      - key: FRONTEND_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: AIML_API_KEY
+        sync: false
+      - key: AIML_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: AIML_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false

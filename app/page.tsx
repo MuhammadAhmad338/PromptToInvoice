@@ -38,6 +38,10 @@ export default function Home() {
     <main>
       {/* Hero */}
       <section className="relative overflow-hidden bg-white">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 -top-40 h-[32rem] bg-[radial-gradient(ellipse_at_top,var(--color-brand-soft),transparent_65%)]"
+        />
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-12 lg:py-28">
           <div>
             <p className="mb-4 inline-block rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
@@ -54,8 +58,8 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href="/create"
-                className="rounded-full bg-brand px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-dark"
+                href="/signup?next=%2Fcreate"
+                className="rounded-full bg-brand px-6 py-3 font-medium text-white shadow-sm shadow-brand/30 transition hover:-translate-y-0.5 hover:bg-brand-dark"
               >
                 Create your first invoice
               </Link>
@@ -66,6 +70,9 @@ export default function Home() {
                 See how it works
               </Link>
             </div>
+            <p className="mt-4 text-sm text-slate-500">
+              Free forever plan · 5 AI invoices a month · No credit card needed
+            </p>
           </div>
 
           {/* Demo card */}
@@ -236,7 +243,7 @@ export default function Home() {
             Turn a routine administrative task into a fast, professional part of your day.
           </p>
           <Link
-            href="/create"
+            href="/signup?next=%2Fcreate"
             className="mt-8 inline-block rounded-full bg-brand px-6 py-3 font-medium hover:bg-brand-dark"
           >
             Try it now, free
@@ -272,7 +279,7 @@ function PlanButton({ planId, featured }: { planId: string; featured?: boolean }
     );
   }
   return (
-    <Link href="/create" className={cls}>
+    <Link href="/signup?next=%2Fcreate" className={cls}>
       Get started free
     </Link>
   );

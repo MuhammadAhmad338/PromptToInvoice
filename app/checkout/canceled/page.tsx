@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 export const metadata = { title: "Checkout — PromptToInvoice" };
@@ -6,11 +7,11 @@ export const metadata = { title: "Checkout — PromptToInvoice" };
 const ERRORS: Record<string, { title: string; body: string }> = {
   not_configured: {
     title: "Payments aren’t set up yet",
-    body: "STRIPE_SECRET_KEY is missing. Add it to .env.local and restart the server.",
+    body: "STRIPE_SECRET_KEY is missing. Add it to backend/.env and restart the API.",
   },
   bad_key: {
     title: "Stripe rejected the API key",
-    body: "Check that STRIPE_SECRET_KEY in .env.local is a valid secret key (sk_test_… or sk_live_…).",
+    body: "Check that STRIPE_SECRET_KEY in backend/.env is a valid secret key (sk_test_… or sk_live_…).",
   },
   invalid_plan: {
     title: "Unknown plan",
@@ -30,7 +31,7 @@ export default function CanceledPage({ searchParams }: PageProps<"/checkout/canc
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-20">
       <div className="rounded-2xl bg-white p-6 text-center sm:p-10 shadow-sm ring-1 ring-slate-200">
-        <Suspense fallback={<h1 className="text-2xl font-bold text-navy">Checkout canceled</h1>}>
+        <Suspense fallback={<h1 className="text-2xl font-bold text-navy">Checkout</h1>}>
           <Message searchParams={searchParams} />
         </Suspense>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -60,14 +61,8 @@ async function Message({
   const { error } = await searchParams;
   const info = typeof error === "string" ? ERRORS[error] : undefined;
 
-  if (!info) {
-    return (
-      <>
-        <h1 className="text-2xl font-bold text-navy">Checkout canceled</h1>
-        <p className="mt-3 text-slate-600">No worries, you haven’t been charged.</p>
-      </>
-    );
-  }
+  // Backing out of Stripe returns to the original page; this page only explains errors.
+  if (!info) redirect("/account");
   return (
     <>
       <h1 className="text-2xl font-bold text-navy">{info.title}</h1>
