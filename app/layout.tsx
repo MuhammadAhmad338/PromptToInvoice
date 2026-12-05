@@ -66,6 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/create" className="hover:text-navy">New invoice</Link>
               <Link href="/signup" className="hover:text-navy">Create account</Link>
               <Link href="/account" className="hover:text-navy">Account</Link>
+              <Link href="/privacy" className="hover:text-navy">Privacy Policy</Link>
             </div>
           </div>
         </footer>
