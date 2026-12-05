@@ -6,6 +6,90 @@ import { getCurrentAccount, incrementUsage, readUsage } from "@/lib/session";
 
 const client = new Anthropic();
 
+// Temporary: when AIML_API_KEY is set, use AIML API's OpenAI-compatible endpoint
+// instead of Anthropic. Remove once ANTHROPIC_API_KEY is available.
+const AIML_API_KEY = process.env.AIML_API_KEY;
+const AIML_BASE_URL = process.env.AIML_BASE_URL ?? "https://api.aimlapi.com/v1";
+const AIML_MODEL = process.env.AIML_MODEL ?? "alibaba/qwen3.7-max";
+
+class ProviderError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+type DraftResult =
+  | { kind: "ok"; draft: z.infer<typeof InvoiceDraftSchema> }
+  | { kind: "refusal" }
+  | { kind: "incomplete" };
+
+async function generateWithAiml(userContent: string): Promise<DraftResult> {
+  const schema = JSON.stringify(z.toJSONSchema(InvoiceDraftSchema));
+  const res = await fetch(`${AIML_BASE_URL}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${AIML_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: AIML_MODEL,
+      max_tokens: 4000,
+      temperature: 0.2,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `${SYSTEM_PROMPT}\n\nRespond with a single JSON object only (no markdown, no commentary) matching this JSON Schema:\n${schema}`,
+        },
+        { role: "user", content: userContent },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    let message = text;
+    try {
+      message = JSON.parse(text)?.message ?? JSON.parse(text)?.error?.message ?? text;
+    } catch {}
+    throw new ProviderError(res.status, message || res.statusText);
+  }
+  const data = await res.json();
+  const choice = data?.choices?.[0];
+  if (choice?.finish_reason === "length") return { kind: "incomplete" };
+  const content: string | undefined = choice?.message?.content;
+  if (!content) return { kind: "incomplete" };
+  const json = content.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return { kind: "incomplete" };
+  }
+  const parsed = InvoiceDraftSchema.safeParse(raw);
+  return parsed.success ? { kind: "ok", draft: parsed.data } : { kind: "incomplete" };
+}
+
+async function generateWithAnthropic(userContent: string): Promise<DraftResult> {
+  const response = await client.beta.messages.parse({
+    model: "claude-opus-5-5",
+    max_tokens: 16000,
+    output_config: {
+      effort: "low",
+      format: betaZodOutputFormat(InvoiceDraftSchema),
+    },
+    // If the model declines, the API retries on a fallback model automatically.
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system: SYSTEM_PROMPT,
+    messages: [{ role: "user", content: userContent }],
+  });
+  if (response.stop_reason === "refusal") return { kind: "refusal" };
+  if (response.stop_reason === "max_tokens" || !response.parsed_output) {
+    return { kind: "incomplete" };
+  }
+  return { kind: "ok", draft: response.parsed_output };
+}
+
 const SYSTEM_PROMPT = `You turn a freelancer's or small business's plain-language description of work into a structured invoice draft.
 
 Guidelines:
@@ -50,26 +134,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      output_config: {
-        effort: "low",
-        format: betaZodOutputFormat(InvoiceDraftSchema),
-      },
-      // If the model declines, the API retries on a fallback model automatically.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM_PROMPT,
-      messages: [
-        {
-          role: "user",
-          content: `Today's date: ${today}\nDefault currency: ${defaultCurrency}\n\nWork description:\n${prompt}`,
-        },
-      ],
-    });
+    const userContent = `Today's date: ${today}\nDefault currency: ${defaultCurrency}\n\nWork description:\n${prompt}`;
+    const result = AIML_API_KEY
+      ? await generateWithAiml(userContent)
+      : await generateWithAnthropic(userContent);
 
-    if (response.stop_reason === "refusal") {
+    if (result.kind === "refusal") {
       return Response.json(
         {
           error:
@@ -78,14 +148,14 @@ export async function POST(request: Request) {
         { status: 422 },
       );
     }
-    if (response.stop_reason === "max_tokens" || !response.parsed_output) {
+    if (result.kind === "incomplete") {
       return Response.json(
         { error: "The AI response was incomplete. Please try again." },
         { status: 502 },
       );
     }
 
-    const draft = response.parsed_output;
+    const draft = result.draft;
     if (draft.lineItems.length === 0) {
       draft.lineItems.push({
         description: "Services rendered",
@@ -97,6 +167,21 @@ export async function POST(request: Request) {
     const used = limit !== null ? await incrementUsage() : usage.used;
     return Response.json({ draft, usage: { used, limit } });
   } catch (error) {
+    if (error instanceof ProviderError) {
+      console.error(`AIML API error ${error.status}:`, error.message);
+      if (error.status === 429) {
+        return Response.json(
+          { error: "Too many requests. Please wait a moment and retry." },
+          { status: 429 },
+        );
+      }
+      const detail =
+        process.env.NODE_ENV !== "production" ? ` (${error.status}: ${error.message})` : "";
+      return Response.json(
+        { error: `The AI service returned an error. Please try again.${detail}` },
+        { status: 502 },
+      );
+    }
     if (error instanceof Anthropic.AuthenticationError) {
       console.error("Anthropic auth failed:", error.message);
       return Response.json(
