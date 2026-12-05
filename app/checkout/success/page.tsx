@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { apiGet } from "@/lib/api";
 import { getPlan } from "@/lib/plans";
-import { getStripe } from "@/lib/stripe";
 
 export const metadata = { title: "Subscription confirmed — PromptToInvoice" };
 
@@ -23,13 +23,11 @@ async function SessionDetails({
   const { session_id } = await searchParams;
   const sessionId = typeof session_id === "string" ? session_id : "";
 
-  let session;
-  try {
-    session = sessionId ? await getStripe().checkout.sessions.retrieve(sessionId) : null;
-  } catch (error) {
-    console.error("Could not retrieve Checkout Session:", error);
-    session = null;
-  }
+  const session = sessionId
+    ? await apiGet<{ status: string | null; plan: string | null; email: string | null }>(
+        `/checkout/session?session_id=${encodeURIComponent(sessionId)}`,
+      )
+    : null;
 
   if (!session || session.status !== "complete") {
     return (
@@ -44,16 +42,16 @@ async function SessionDetails({
     );
   }
 
-  const plan = getPlan(session.metadata?.plan ?? "");
+  const plan = getPlan(session.plan ?? "");
 
   return (
     <Card title={`Welcome to ${plan?.name ?? "PromptToInvoice"}!`} success>
       <p className="text-slate-600">
-        Your {plan?.name} features are now on in this browser
-        {session.customer_details?.email && (
+        Your {plan?.name} features are now on for your account
+        {session.email && (
           <>
             {" "}
-            and a receipt was sent to <strong className="text-navy">{session.customer_details.email}</strong>
+            and a receipt was sent to <strong className="text-navy">{session.email}</strong>
           </>
         )}
         .

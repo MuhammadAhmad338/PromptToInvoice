@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
-import { readInviteToken } from "@/lib/session";
+import { apiGet } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Join team — PromptToInvoice" };
 
@@ -28,30 +28,25 @@ export default function JoinPage({ searchParams }: PageProps<"/join">) {
 async function JoinForm({ searchParams }: { searchParams: PageProps<"/join">["searchParams"] }) {
   const { token, error } = await searchParams;
   const t = typeof token === "string" ? token : "";
-  await io(); // token expiry reads the clock
-  const valid = readInviteToken(t) !== null;
+  const [invite, signedIn] = await Promise.all([
+    apiGet<{ valid: boolean; ownerName?: string }>(`/team/invite?token=${encodeURIComponent(t)}`),
+    cookies().then((c) => c.has("pti_session")),
+  ]);
+  const valid = !!invite?.valid;
+  const here = `/join?token=${encodeURIComponent(t)}`;
   const message = typeof error === "string" ? ERRORS[error] : valid ? undefined : ERRORS.invalid;
 
   return (
     <>
       <h1 className="text-2xl font-bold text-navy">Join a Business team</h1>
       <p className="mt-2 text-sm text-slate-500">
-        You’ve been invited to a PromptToInvoice Business plan: unlimited AI invoices, branded templates,
-        analytics and advanced reporting in this browser.
+        {invite?.ownerName ? `${invite.ownerName} invited you` : "You’ve been invited"} to a PromptToInvoice
+        Business plan: unlimited AI invoices, branded templates, analytics and advanced reporting.
       </p>
       {message && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{message}</p>}
-      {valid && (
-        <form action="/api/team/join" method="post" className="mt-6 space-y-3">
+      {valid && signedIn && (
+        <form action="/api/team/join" method="post" className="mt-6">
           <input type="hidden" name="token" value={t} />
-          <label className="block text-xs font-medium text-slate-500">
-            Your name (shown to the plan owner)
-            <input
-              name="name"
-              required
-              maxLength={40}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-            />
-          </label>
           <button
             type="submit"
             className="w-full rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark"
@@ -59,6 +54,22 @@ async function JoinForm({ searchParams }: { searchParams: PageProps<"/join">["se
             Join team
           </button>
         </form>
+      )}
+      {valid && !signedIn && (
+        <div className="mt-6 space-y-3">
+          <Link
+            href={`/signup?next=${encodeURIComponent(here)}`}
+            className="block w-full rounded-full bg-brand px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-dark"
+          >
+            Create an account to join
+          </Link>
+          <Link
+            href={`/login?next=${encodeURIComponent(here)}`}
+            className="block w-full rounded-full border border-slate-200 px-5 py-2.5 text-center text-sm font-medium text-navy hover:bg-slate-50"
+          >
+            I already have an account
+          </Link>
+        </div>
       )}
       <Link href="/" className="mt-6 inline-block text-sm text-slate-500 hover:text-navy">
         ← Back to PromptToInvoice

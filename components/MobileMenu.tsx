@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useSession } from "@/lib/useSession";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -13,6 +14,7 @@ const LINKS = [
 /** Header menu for screens narrower than md. */
 export default function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const user = useSession();
   const ref = useRef<HTMLDivElement>(null);
 
   // Close on Escape or a tap outside. (A fixed backdrop can't be used: the header's
@@ -60,6 +62,25 @@ export default function MobileMenu() {
               {l.label}
             </Link>
           ))}
+          {user === null && (
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className="block rounded-lg px-3 py-3 text-base text-navy hover:bg-slate-50"
+            >
+              Sign in
+            </Link>
+          )}
+          {user && (
+            <form action="/api/auth/logout" method="post">
+              <button
+                type="submit"
+                className="block w-full rounded-lg px-3 py-3 text-left text-base text-navy hover:bg-slate-50"
+              >
+                Sign out <span className="text-sm text-slate-400">({user.email})</span>
+              </button>
+            </form>
+          )}
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
+import AuthNav from "@/components/AuthNav";
 import MobileMenu from "@/components/MobileMenu";
 import "./globals.css";
 
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/account" className="hidden text-slate-600 hover:text-navy md:block">
                 Account
               </Link>
+              <AuthNav />
               <Link
                 href="/create"
                 className="shrink-0 whitespace-nowrap rounded-full bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark"

@@ -29,7 +29,7 @@ type RangeId = (typeof RANGES)[number]["id"];
 
 const noopSubscribe = () => () => {};
 
-/** Everything here comes from this browser's storage, so it renders after hydration. */
+/** Reads the clock and the account's saved data, so it renders after hydration. */
 export default function Dashboard() {
   const today = useSyncExternalStore(noopSubscribe, todayISO, () => null);
   if (!today) {
@@ -46,7 +46,7 @@ export default function Dashboard() {
 function DashboardContent({ today }: { today: string }) {
   const { account, loaded } = useAccount();
   const ent = account.entitlements;
-  const { invoices, setStatus, remove } = useInvoices();
+  const { invoices, setStatus, remove, loaded: dataLoaded } = useInvoices();
   const { profiles } = useProfiles(ent.maxProfiles);
 
   const usedCurrencies = CURRENCIES.filter((c) => invoices.some((s) => s.invoice.currency === c));
@@ -66,6 +66,15 @@ function DashboardContent({ today }: { today: string }) {
     );
   }, [invoices, ent.advancedReporting, profileId, range, today]);
 
+  if (!dataLoaded) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+        <h1 className="text-2xl font-bold text-navy">Dashboard</h1>
+        <p className="mt-4 text-sm text-slate-400">Loading your invoices…</p>
+      </main>
+    );
+  }
+
   const inCurrency = filtered.filter((s) => s.invoice.currency === currency);
   const money = (n: number) => formatMoney(n, currency);
 
@@ -75,7 +84,7 @@ function DashboardContent({ today }: { today: string }) {
         <div>
           <h1 className="text-2xl font-bold text-navy">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {account.planName} plan · invoices saved in this browser
+            {account.planName} plan · invoices saved to your account
           </p>
         </div>
         <Link

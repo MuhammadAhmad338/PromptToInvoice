@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import InvoicePreview from "@/components/InvoicePreview";
 import {
   CURRENCIES,
@@ -14,7 +14,7 @@ import {
   type LineItem,
 } from "@/lib/invoice";
 import type { AccountInfo } from "@/lib/plans";
-import { readSavedInvoice, useInvoices, useProfiles, type Profile } from "@/lib/store";
+import { useInvoices, useProfiles, type Profile } from "@/lib/store";
 import { useAccount } from "@/lib/useAccount";
 
 const EXAMPLES = [
@@ -55,17 +55,20 @@ export default function InvoiceGenerator({ invoiceId }: { invoiceId?: string }) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ message: string; upgrade?: boolean } | null>(null);
 
-  // Open a saved invoice from the dashboard (/create?invoice=<id>).
-  const loadedId = useRef<string | undefined>(undefined);
+  // Open a saved invoice from the dashboard (/create?invoice=<id>) once data has loaded.
+  const [opened, setOpened] = useState<{ id: string; profileId: string | null } | null>(null);
+  if (invoiceId && opened?.id !== invoiceId && store.loaded && profiles.loaded) {
+    const saved = store.invoices.find((s) => s.id === invoiceId);
+    setOpened({ id: invoiceId, profileId: saved?.profileId ?? null });
+    if (saved) {
+      setInvoice(saved.invoice);
+      setSavedId(saved.id);
+    }
+  }
+  const selectProfile = profiles.select;
   useEffect(() => {
-    if (!invoiceId || loadedId.current === invoiceId) return;
-    loadedId.current = invoiceId;
-    const saved = readSavedInvoice(invoiceId);
-    if (!saved) return;
-    profiles.select(saved.profileId);
-    setInvoice(saved.invoice);
-    setSavedId(saved.id);
-  }, [invoiceId, profiles]);
+    if (opened?.profileId) selectProfile(opened.profileId);
+  }, [opened, selectProfile]);
 
   const branding = ent.brandedTemplates ? profile.branding : DEFAULT_BRANDING;
   // The "from" block always reflects the selected business profile.
@@ -142,7 +145,7 @@ export default function InvoiceGenerator({ invoiceId }: { invoiceId?: string }) 
   }
 
   function save() {
-    if (!current) return;
+    if (!current || !profiles.loaded) return;
     setSavedId(store.save(current, profile.id, savedId));
     setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   }
@@ -546,7 +549,7 @@ function ProfilePanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-navy">
           {multi ? "Business profile" : "Your business profile"}{" "}
-          <span className="text-xs font-normal text-slate-400">(saved in this browser)</span>
+          <span className="text-xs font-normal text-slate-400">(saved to your account)</span>
         </h2>
         {multi && (
           <span className="text-xs text-slate-400">

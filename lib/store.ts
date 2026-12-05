@@ -1,129 +1,17 @@
 "use client";
 
 /*
- * Browser-side storage for business profiles and saved invoices (localStorage).
- * TODO(auth + database): move to server storage so data follows the account across devices.
+ * Business profiles and saved invoices, stored in the backend database per account.
+ *
+ * A small in-memory cache serves the hooks: changes apply locally right away (optimistic)
+ * and are sent to the API in the background. If a request fails, the cache reloads from
+ * the server so the UI never drifts from what's actually saved.
  */
 import { useMemo, useSyncExternalStore } from "react";
-import {
-  computeTotals,
-  DEFAULT_BRANDING,
-  type Branding,
-  type BusinessProfile,
-  type Invoice,
-} from "@/lib/invoice";
-
-const PROFILES_KEY = "pti.profiles";
-const LEGACY_PROFILE_KEY = "pti.businessProfile";
-const INVOICES_KEY = "pti.invoices";
-const CHANGE_EVENT = "pti:store";
-
-function subscribe(cb: () => void) {
-  window.addEventListener("storage", cb);
-  window.addEventListener(CHANGE_EVENT, cb);
-  return () => {
-    window.removeEventListener("storage", cb);
-    window.removeEventListener(CHANGE_EVENT, cb);
-  };
-}
-
-function write(key: string, value: unknown) {
-  localStorage.setItem(key, JSON.stringify(value));
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-function useStored(key: string) {
-  return useSyncExternalStore(
-    subscribe,
-    () => localStorage.getItem(key),
-    () => null,
-  );
-}
-
-function newId() {
-  return Math.random().toString(36).slice(2, 10);
-}
-
-// ---------- business profiles ----------
+import { computeTotals, DEFAULT_BRANDING, type Branding, type BusinessProfile, type Invoice } from "@/lib/invoice";
 
 export type Profile = BusinessProfile & { id: string; branding: Branding };
 export type ProfileState = { activeId: string; profiles: Profile[] };
-
-const blankProfile = (name = "", id = "default"): Profile => ({
-  id,
-  name,
-  email: "",
-  address: "",
-  branding: { ...DEFAULT_BRANDING },
-});
-
-function parseProfiles(raw: string | null, legacy: string | null): ProfileState {
-  try {
-    if (raw) {
-      const state = JSON.parse(raw) as ProfileState;
-      if (state.profiles?.length) {
-        state.profiles = state.profiles.map((p) => ({
-          ...blankProfile(),
-          ...p,
-          branding: { ...DEFAULT_BRANDING, ...p.branding },
-        }));
-        if (!state.profiles.some((p) => p.id === state.activeId)) state.activeId = state.profiles[0].id;
-        return state;
-      }
-    }
-    if (legacy) {
-      // Migrate the single profile saved by earlier versions.
-      const p = { ...blankProfile(), ...JSON.parse(legacy), id: "default" };
-      return { activeId: p.id, profiles: [p] };
-    }
-  } catch {
-    /* fall through to a fresh profile */
-  }
-  return { activeId: "default", profiles: [blankProfile()] };
-}
-
-/** Mutations read current storage, never a possibly stale render snapshot. */
-function freshProfiles() {
-  return parseProfiles(localStorage.getItem(PROFILES_KEY), localStorage.getItem(LEGACY_PROFILE_KEY));
-}
-
-export function useProfiles(maxProfiles: number) {
-  const raw = useStored(PROFILES_KEY);
-  const legacy = useStored(LEGACY_PROFILE_KEY);
-  const state = useMemo(() => parseProfiles(raw, legacy), [raw, legacy]);
-
-  // Profiles beyond the plan's limit are kept but not usable until the plan allows them.
-  const usable = state.profiles.slice(0, Math.max(1, maxProfiles));
-  const active = usable.find((p) => p.id === state.activeId) ?? usable[0];
-
-  return {
-    profiles: state.profiles,
-    usable,
-    active,
-    canAdd: state.profiles.length < maxProfiles,
-    update(id: string, patch: Partial<Profile>) {
-      const s = freshProfiles();
-      write(PROFILES_KEY, { ...s, profiles: s.profiles.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
-    },
-    select(id: string) {
-      const s = freshProfiles();
-      if (s.profiles.some((p) => p.id === id)) write(PROFILES_KEY, { ...s, activeId: id });
-    },
-    add() {
-      const s = freshProfiles();
-      if (s.profiles.length >= maxProfiles) return;
-      const p = blankProfile(`Business ${s.profiles.length + 1}`, newId());
-      write(PROFILES_KEY, { activeId: p.id, profiles: [...s.profiles, p] });
-    },
-    remove(id: string) {
-      const profiles = freshProfiles().profiles.filter((p) => p.id !== id);
-      if (!profiles.length) return;
-      write(PROFILES_KEY, { activeId: profiles[0].id, profiles });
-    },
-  };
-}
-
-// ---------- saved invoices ----------
 
 export type InvoiceStatus = "draft" | "sent" | "paid";
 
@@ -137,68 +25,223 @@ export type SavedInvoice = {
   paidAt: string | null;
 };
 
-function parseInvoices(raw: string | null): SavedInvoice[] {
-  try {
-    const list = raw ? (JSON.parse(raw) as SavedInvoice[]) : [];
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
+type State = { profiles: ProfileState | null; invoices: SavedInvoice[] | null };
+
+const EMPTY: State = { profiles: null, invoices: null };
+let state: State = EMPTY;
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  ensureLoaded();
+  return () => listeners.delete(cb);
+}
+
+function useStore() {
+  return useSyncExternalStore(subscribe, () => state, () => EMPTY);
+}
+
+// ---------- API ----------
+
+class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
   }
 }
 
-export function readSavedInvoice(id: string): SavedInvoice | undefined {
-  return parseInvoices(localStorage.getItem(INVOICES_KEY)).find((s) => s.id === id);
+async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method: init?.method ?? "GET",
+    headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+    cache: "no-store",
+  });
+  if (res.status === 401) {
+    const login = new URL("/login", location.origin);
+    login.searchParams.set("next", location.pathname + location.search);
+    window.location.assign(login.href);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? "Request failed.");
+  return data as T;
 }
 
+let loading: Promise<void> | null = null;
+
+function ensureLoaded() {
+  loading ??= (async () => {
+    await importBrowserData();
+    await reload();
+  })().catch((error) => {
+    console.error("Could not load your data:", error);
+    loading = null;
+  });
+}
+
+async function reload() {
+  const [profiles, invoices] = await Promise.all([
+    api<ProfileState>("/profiles"),
+    api<SavedInvoice[]>("/invoices"),
+  ]);
+  set({ profiles, invoices });
+}
+
+/** Report a failed save and resync with the server. */
+function failed(error: unknown) {
+  console.error(error);
+  alert(error instanceof Error ? error.message : "Couldn't save your change. Please try again.");
+  void reload().catch(() => {});
+}
+
+function newId() {
+  return crypto.randomUUID();
+}
+
+// ---------- one-time import of data saved before accounts existed ----------
+
+const LEGACY_KEYS = { profiles: "pti.profiles", profile: "pti.businessProfile", invoices: "pti.invoices" };
+
+function readJSON<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function importBrowserData() {
+  const stored = readJSON<ProfileState>(LEGACY_KEYS.profiles);
+  const single = readJSON<BusinessProfile>(LEGACY_KEYS.profile);
+  const invoices = readJSON<SavedInvoice[]>(LEGACY_KEYS.invoices);
+  const profiles = stored?.profiles?.length
+    ? stored.profiles
+    : single
+      ? [{ ...single, id: "default", branding: DEFAULT_BRANDING }]
+      : [];
+  const hasProfileData = profiles.some((p) => p.name || p.address || p.branding?.logo);
+  if (!hasProfileData && !invoices?.length) {
+    Object.values(LEGACY_KEYS).forEach((k) => localStorage.removeItem(k));
+    return;
+  }
+  await api("/import", {
+    method: "POST",
+    body: { profiles, activeId: stored?.activeId, invoices: Array.isArray(invoices) ? invoices : [] },
+  });
+  Object.values(LEGACY_KEYS).forEach((k) => localStorage.removeItem(k));
+}
+
+// ---------- business profiles ----------
+
+const placeholderProfile: Profile = { id: "", name: "", email: "", address: "", branding: DEFAULT_BRANDING };
+
+// Typing in profile fields sends one request per pause, not per keystroke.
+const pendingPatches = new Map<string, { patch: Partial<Profile>; timer: ReturnType<typeof setTimeout> }>();
+
+function queueProfilePatch(id: string, patch: Partial<Profile>) {
+  const pending = pendingPatches.get(id);
+  if (pending) clearTimeout(pending.timer);
+  const merged = { ...pending?.patch, ...patch };
+  const timer = setTimeout(() => {
+    pendingPatches.delete(id);
+    const { name, email, address, branding } = merged;
+    api(`/profiles/${id}`, { method: "PATCH", body: { name, email, address, branding } }).catch(failed);
+  }, 500);
+  pendingPatches.set(id, { patch: merged, timer });
+}
+
+/** Stable across renders, so it's safe as an effect dependency. */
+function selectProfile(id: string) {
+  const s = state.profiles;
+  if (!s || s.activeId === id || !s.profiles.some((p) => p.id === id)) return;
+  set({ profiles: { ...s, activeId: id } });
+  api("/profiles/active", { method: "PUT", body: { id } }).catch(failed);
+}
+
+export function useProfiles(maxProfiles: number) {
+  const { profiles: loaded } = useStore();
+  const all = loaded?.profiles ?? [];
+
+  // Profiles beyond the plan's limit are kept but not usable until the plan allows them.
+  const usable = all.slice(0, Math.max(1, maxProfiles));
+  const active = usable.find((p) => p.id === loaded?.activeId) ?? usable[0] ?? placeholderProfile;
+
+  return {
+    loaded: loaded !== null,
+    profiles: all,
+    usable,
+    active,
+    canAdd: loaded !== null && all.length < maxProfiles,
+    update(id: string, patch: Partial<Profile>) {
+      const s = state.profiles;
+      if (!s || !id) return;
+      set({ profiles: { ...s, profiles: s.profiles.map((p) => (p.id === id ? { ...p, ...patch } : p)) } });
+      queueProfilePatch(id, patch);
+    },
+    select: selectProfile,
+    add() {
+      const s = state.profiles;
+      if (!s || s.profiles.length >= maxProfiles) return;
+      const p: Profile = { ...placeholderProfile, id: newId(), name: `Business ${s.profiles.length + 1}` };
+      set({ profiles: { activeId: p.id, profiles: [...s.profiles, p] } });
+      api("/profiles", { method: "POST", body: { id: p.id, name: p.name } }).catch(failed);
+    },
+    remove(id: string) {
+      const s = state.profiles;
+      if (!s) return;
+      const profiles = s.profiles.filter((p) => p.id !== id);
+      if (!profiles.length) return;
+      set({ profiles: { activeId: profiles[0].id, profiles } });
+      api<ProfileState>(`/profiles/${id}`, { method: "DELETE" })
+        .then((fresh) => set({ profiles: fresh }))
+        .catch(failed);
+    },
+  };
+}
+
+// ---------- saved invoices ----------
+
 export function useInvoices() {
-  const raw = useStored(INVOICES_KEY);
+  const { invoices: loaded } = useStore();
   const invoices = useMemo(
-    () => parseInvoices(raw).sort((a, b) => b.invoice.issueDate.localeCompare(a.invoice.issueDate)),
-    [raw],
+    () => [...(loaded ?? [])].sort((a, b) => b.invoice.issueDate.localeCompare(a.invoice.issueDate)),
+    [loaded],
   );
 
   return {
+    loaded: loaded !== null,
     invoices,
-    /** Insert or update; returns the saved record's id. */
+    /** Insert or update; returns the saved record's id right away. */
     save(invoice: Invoice, profileId: string, id?: string): string {
-      const list = parseInvoices(localStorage.getItem(INVOICES_KEY));
+      const list = state.invoices ?? [];
       const now = new Date().toISOString();
       const existing = id ? list.find((s) => s.id === id) : undefined;
-      if (existing) {
-        write(
-          INVOICES_KEY,
-          list.map((s) => (s.id === id ? { ...s, invoice, profileId, updatedAt: now } : s)),
-        );
-        return existing.id;
-      }
-      const record: SavedInvoice = {
-        id: newId(),
-        invoice,
-        profileId,
-        status: "draft",
-        createdAt: now,
-        updatedAt: now,
-        paidAt: null,
-      };
-      write(INVOICES_KEY, [...list, record]);
+      const record: SavedInvoice = existing
+        ? { ...existing, invoice, profileId, updatedAt: now }
+        : { id: id ?? newId(), invoice, profileId, status: "draft", createdAt: now, updatedAt: now, paidAt: null };
+      set({ invoices: existing ? list.map((s) => (s.id === record.id ? record : s)) : [...list, record] });
+      api<SavedInvoice>(`/invoices/${record.id}`, { method: "PUT", body: { invoice, profileId } }).catch(failed);
       return record.id;
     },
     setStatus(id: string, status: InvoiceStatus) {
-      const list = parseInvoices(localStorage.getItem(INVOICES_KEY));
-      write(
-        INVOICES_KEY,
-        list.map((s) =>
+      const list = state.invoices ?? [];
+      set({
+        invoices: list.map((s) =>
           s.id === id
             ? { ...s, status, paidAt: status === "paid" ? (s.paidAt ?? new Date().toISOString()) : null }
             : s,
         ),
-      );
+      });
+      api(`/invoices/${id}/status`, { method: "PATCH", body: { status } }).catch(failed);
     },
     remove(id: string) {
-      write(
-        INVOICES_KEY,
-        parseInvoices(localStorage.getItem(INVOICES_KEY)).filter((s) => s.id !== id),
-      );
+      set({ invoices: (state.invoices ?? []).filter((s) => s.id !== id) });
+      api(`/invoices/${id}`, { method: "DELETE" }).catch(failed);
     },
   };
 }

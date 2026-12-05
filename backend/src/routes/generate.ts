@@ -1,10 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { CURRENCIES, InvoiceDraftSchema } from "@/lib/invoice";
-import { getCurrentAccount, incrementUsage, readUsage } from "@/lib/session";
+import { Router } from "express";
+import { CURRENCIES, InvoiceDraftSchema } from "../../../lib/invoice";
+import { getAccount, incrementUsage, readUsage } from "../account";
+import { requireUser } from "../auth";
 
-const client = new Anthropic();
+// Created lazily so the server starts without an Anthropic key.
+let _client: Anthropic | null = null;
+const client = () => (_client ??= new Anthropic());
 
 // Temporary: when AIML_API_KEY is set, use AIML API's OpenAI-compatible endpoint
 // instead of Anthropic. Remove once ANTHROPIC_API_KEY is available.
@@ -64,7 +68,9 @@ async function generateWithAiml(userContent: string): Promise<DraftResult> {
     } catch {}
     throw new ProviderError(res.status, message || res.statusText);
   }
-  const data = await res.json();
+  const data = (await res.json()) as {
+    choices?: { finish_reason?: string; message?: { content?: string } }[];
+  };
   const choice = data?.choices?.[0];
   if (choice?.finish_reason === "length") return { kind: "incomplete" };
   const content: string | undefined = choice?.message?.content;
@@ -81,7 +87,7 @@ async function generateWithAiml(userContent: string): Promise<DraftResult> {
 }
 
 async function generateWithAnthropic(userContent: string): Promise<DraftResult> {
-  const response = await client.beta.messages.parse({
+  const response = await client().beta.messages.parse({
     model: "claude-opus-5-5",
     max_tokens: 16000,
     output_config: {
@@ -120,28 +126,25 @@ const RequestSchema = z.object({
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-export async function POST(request: Request) {
-  const body = RequestSchema.safeParse(await request.json().catch(() => null));
+export const generateRouter = Router();
+
+generateRouter.post("/generate", requireUser, async (req, res) => {
+  const userId = req.user!.id;
+  const body = RequestSchema.safeParse(req.body);
   if (!body.success) {
-    return Response.json(
-      { error: "Please describe the work you want to invoice." },
-      { status: 400 },
-    );
+    return void res.status(400).json({ error: "Please describe the work you want to invoice." });
   }
   const { prompt, defaultCurrency, today } = body.data;
 
   // Starter has a monthly AI quota; paid plans are unlimited.
-  const [account, usage] = await Promise.all([getCurrentAccount(), readUsage()]);
+  const [account, usage] = await Promise.all([getAccount(userId), readUsage(userId)]);
   const limit = account.entitlements.monthlyInvoiceLimit;
   if (limit !== null && usage.used >= limit) {
-    return Response.json(
-      {
+    return void res.status(402).json({
         error: `You've used all ${limit} AI invoices included in Starter this month. Upgrade to Professional for unlimited invoices.`,
         code: "limit_reached",
         usage: { used: usage.used, limit },
-      },
-      { status: 402 },
-    );
+      });
   }
 
   try {
@@ -151,19 +154,13 @@ export async function POST(request: Request) {
       : await generateWithAnthropic(userContent);
 
     if (result.kind === "refusal") {
-      return Response.json(
-        {
+      return void res.status(422).json({
           error:
             "This request couldn't be turned into an invoice. Try rephrasing it.",
-        },
-        { status: 422 },
-      );
+        });
     }
     if (result.kind === "incomplete") {
-      return Response.json(
-        { error: "The AI response was incomplete. Please try again." },
-        { status: 502 },
-      );
+      return void res.status(502).json({ error: "The AI response was incomplete. Please try again." });
     }
 
     const draft = result.draft;
@@ -175,57 +172,39 @@ export async function POST(request: Request) {
       });
     }
     // Only successful generations count toward the quota.
-    const used = limit !== null ? await incrementUsage() : usage.used;
-    return Response.json({ draft, usage: { used, limit } });
+    const used = limit !== null ? await incrementUsage(userId) : usage.used;
+    return void res.json({ draft, usage: { used, limit } });
   } catch (error) {
     if (error instanceof ProviderError) {
       console.error(`AIML API error ${error.status}:`, error.message);
       if (error.status === 429) {
-        return Response.json(
-          { error: "Too many requests. Please wait a moment and retry." },
-          { status: 429 },
-        );
+        return void res.status(429).json({ error: "Too many requests. Please wait a moment and retry." });
       }
       const detail =
         process.env.NODE_ENV !== "production" ? ` (${error.status}: ${error.message})` : "";
-      return Response.json(
-        { error: `The AI service returned an error. Please try again.${detail}` },
-        { status: 502 },
-      );
+      return void res.status(502).json({ error: `The AI service returned an error. Please try again.${detail}` });
     }
     if (error instanceof Anthropic.AuthenticationError) {
       console.error("Anthropic auth failed:", error.message);
-      return Response.json(
-        {
+      return void res.status(500).json({
           error:
-            "AI service is not configured. Set ANTHROPIC_API_KEY in .env.local.",
-        },
-        { status: 500 },
-      );
+            "AI service is not configured. Set ANTHROPIC_API_KEY or AIML_API_KEY in backend/.env.",
+        });
     }
     if (error instanceof Anthropic.RateLimitError) {
-      return Response.json(
-        { error: "Too many requests. Please wait a moment and retry." },
-        { status: 429 },
-      );
+      return void res.status(429).json({ error: "Too many requests. Please wait a moment and retry." });
     }
     if (error instanceof Anthropic.APIError) {
       console.error(`Anthropic API error ${error.status}:`, error.message);
       const detail =
         process.env.NODE_ENV !== "production" ? ` (${error.status}: ${error.message})` : "";
-      return Response.json(
-        { error: `The AI service returned an error. Please try again.${detail}` },
-        { status: 502 },
-      );
+      return void res.status(502).json({ error: `The AI service returned an error. Please try again.${detail}` });
     }
     console.error("Invoice generation failed:", error);
     const hint =
       process.env.NODE_ENV !== "production"
-        ? " (Dev hint: is ANTHROPIC_API_KEY set in .env.local? Check the server log.)"
+        ? " (Dev hint: is an AI key set in backend/.env? Check the backend log.)"
         : "";
-    return Response.json(
-      { error: `Something went wrong generating the invoice.${hint}` },
-      { status: 500 },
-    );
+    return void res.status(500).json({ error: `Something went wrong generating the invoice.${hint}` });
   }
-}
+});

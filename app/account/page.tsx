@@ -1,23 +1,29 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CONTACT_EMAIL, ENTITLEMENTS, getPlan, PAID_PLAN_IDS } from "@/lib/plans";
-import { createInviteToken, getCurrentAccount, parseSeats, readUsage, type Account } from "@/lib/session";
+import { apiGet } from "@/lib/api";
+import { CONTACT_EMAIL, getPlan, PAID_PLAN_IDS, type AccountInfo } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Account — PromptToInvoice" };
+
+/** GET /api/account/details */
+type Account = Omit<AccountInfo, "planName"> & {
+  user: { id: string; email: string; name: string };
+  seatId: string | null;
+  subscription: { id: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null } | null;
+  team: { total: number; members: { id: string; name: string; email: string }[]; inviteUrl: string } | null;
+};
 
 const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
   plan_changed: { tone: "ok", text: "Your plan was changed. Stripe prorates the difference on your next invoice." },
   already_on_plan: { tone: "warn", text: "You’re already on that plan." },
   member_cannot_change: { tone: "warn", text: "Only the team owner can change the plan." },
   no_billing: { tone: "warn", text: "Billing is managed by whoever purchased the plan." },
-  joined: { tone: "ok", text: "You joined the team. Business features are now on in this browser." },
-  already_on_team: { tone: "warn", text: "This browser already has access to that team’s plan." },
-  seat_removed: { tone: "ok", text: "Seat removed. That teammate loses access within a few minutes." },
+  joined: { tone: "ok", text: "You joined the team. Business features are now on for your account." },
+  already_on_team: { tone: "warn", text: "You’re already on that team." },
+  own_team: { tone: "warn", text: "That’s your own team’s invite link. Send it to a teammate instead." },
+  seat_removed: { tone: "ok", text: "Seat removed. That teammate is back on Starter." },
   left_team: { tone: "ok", text: "You left the team." },
-  signed_out: { tone: "ok", text: "This browser is back on Starter. Your subscription itself is unchanged." },
   not_allowed: { tone: "warn", text: "You don’t have permission to do that." },
   error: { tone: "warn", text: "Something went wrong. Please try again." },
 };
@@ -39,12 +45,18 @@ const primary = `${btn} bg-brand text-white hover:bg-brand-dark`;
 const secondary = `${btn} border border-slate-200 text-navy hover:bg-slate-50`;
 
 async function AccountDetails({ searchParams }: { searchParams: PageProps<"/account">["searchParams"] }) {
-  const [{ notice }, account, usage] = await Promise.all([searchParams, getCurrentAccount(), readUsage()]);
+  const [{ notice }, account] = await Promise.all([
+    searchParams,
+    apiGet<Account>("/account/details", { loginNext: "/account" }),
+  ]);
+  if (!account) {
+    return <div className={card}>We couldn’t load your account. Please refresh the page.</div>;
+  }
+  const usage = account.usage;
   const info = typeof notice === "string" ? NOTICES[notice] : undefined;
   const plan = getPlan(account.plan)!;
   const ent = account.entitlements;
   const sub = account.subscription;
-  const item = sub?.items.data[0];
   const isPaid = account.plan !== "starter";
 
   return (
@@ -71,9 +83,9 @@ async function AccountDetails({ searchParams }: { searchParams: PageProps<"/acco
                   ? `${plan.priceLabel}/month`
                   : "Free"}
               {sub?.status === "past_due" && " · ⚠ Payment failed, please update your card"}
-              {sub?.cancel_at_period_end && item && ` · Ends ${formatUnix(item.current_period_end)}`}
-              {isPaid && !sub?.cancel_at_period_end && item && account.role === "owner" &&
-                ` · Renews ${formatUnix(item.current_period_end)}`}
+              {sub?.cancelAtPeriodEnd && sub.currentPeriodEnd && ` · Ends ${formatDate(sub.currentPeriodEnd)}`}
+              {isPaid && !sub?.cancelAtPeriodEnd && sub?.currentPeriodEnd && account.role === "owner" &&
+                ` · Renews ${formatDate(sub.currentPeriodEnd)}`}
             </p>
             {account.role === "owner" && !isPaid && sub && (
               <p className="mt-1 text-sm text-amber-700">Your previous subscription is no longer active.</p>
@@ -117,7 +129,7 @@ async function AccountDetails({ searchParams }: { searchParams: PageProps<"/acco
         <PlanChoices account={account} />
       </section>
 
-      {account.role === "owner" && ent.teamSeats > 1 && sub && <Team account={account} />}
+      {account.team && <Team team={account.team} />}
 
       {account.role === "member" && account.seatId && (
         <section className={card}>
@@ -158,16 +170,17 @@ async function AccountDetails({ searchParams }: { searchParams: PageProps<"/acco
         </a>
       </section>
 
-      {account.role !== "none" && (
-        <section className="text-center text-sm text-slate-500">
-          <form action="/api/account/signout" method="post">
-            Using a shared computer?{" "}
-            <button type="submit" className="font-medium text-navy underline">
-              Remove plan from this browser
-            </button>
-          </form>
-        </section>
-      )}
+      <section className={card}>
+        <h2 className="font-semibold text-navy">Signed in</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          {account.user.name} · {account.user.email}
+        </p>
+        <form action="/api/auth/logout" method="post" className="mt-4">
+          <button type="submit" className={secondary}>
+            Sign out
+          </button>
+        </form>
+      </section>
     </>
   );
 }
@@ -198,17 +211,11 @@ function PlanChoices({ account }: { account: Account }) {
   );
 }
 
-async function Team({ account }: { account: Account }) {
-  const sub = account.subscription!;
-  const seats = parseSeats(sub);
-  const total = ENTITLEMENTS[account.plan].teamSeats;
+function Team({ team }: { team: NonNullable<Account["team"]> }) {
+  const seats = team.members;
+  const total = team.total;
   const free = total - 1 - seats.length;
-
-  const h = await headers();
-  await io(); // the invite link's expiry reads the clock
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const inviteUrl = `${proto}://${host}/join?token=${encodeURIComponent(createInviteToken(sub.id))}`;
+  const inviteUrl = team.inviteUrl;
 
   return (
     <section className={card}>
@@ -225,7 +232,9 @@ async function Team({ account }: { account: Account }) {
         </li>
         {seats.map((s) => (
           <li key={s.id} className="flex items-center justify-between py-2.5">
-            <span className="text-navy">{s.name}</span>
+            <span className="text-navy">
+              {s.name} <span className="text-slate-400">· {s.email}</span>
+            </span>
             <form action="/api/team/remove" method="post">
               <input type="hidden" name="seat" value={s.id} />
               <button type="submit" className="text-slate-400 hover:text-red-600">
@@ -256,6 +265,6 @@ async function Team({ account }: { account: Account }) {
   );
 }
 
-function formatUnix(seconds: number) {
-  return new Date(seconds * 1000).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
