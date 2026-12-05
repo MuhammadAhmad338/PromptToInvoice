@@ -15,7 +15,7 @@ type Account = Omit<AccountInfo, "planName"> & {
 };
 
 const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
-  plan_changed: { tone: "ok", text: "Your plan was changed. Stripe prorates the difference on your next invoice." },
+  plan_changed: { tone: "ok", text: "Your plan was changed. The prorated difference was charged or credited right away." },
   already_on_plan: { tone: "warn", text: "You’re already on that plan." },
   member_cannot_change: { tone: "warn", text: "Only the team owner can change the plan." },
   no_billing: { tone: "warn", text: "Billing is managed by whoever purchased the plan." },

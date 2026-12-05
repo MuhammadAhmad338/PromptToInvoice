@@ -7,11 +7,15 @@ export const metadata = { title: "Checkout — PromptToInvoice" };
 const ERRORS: Record<string, { title: string; body: string }> = {
   not_configured: {
     title: "Payments aren’t set up yet",
-    body: "STRIPE_SECRET_KEY is missing. Add it to backend/.env and restart the API.",
+    body: "PADDLE_API_KEY or a PADDLE_PRICE_… id is missing in the API’s environment variables.",
   },
   bad_key: {
-    title: "Stripe rejected the API key",
-    body: "Check that STRIPE_SECRET_KEY in backend/.env is a valid secret key (sk_test_… or sk_live_…).",
+    title: "Paddle rejected the API key",
+    body: "Check that PADDLE_API_KEY is a valid key (pdl_sdbx_apikey_… for sandbox, pdl_live_apikey_… for live).",
+  },
+  no_payment_link: {
+    title: "Checkout isn’t set up yet",
+    body: "Set a default payment link in Paddle (Checkout → Checkout settings) pointing to this site’s /pay page.",
   },
   invalid_plan: {
     title: "Unknown plan",
@@ -19,11 +23,11 @@ const ERRORS: Record<string, { title: string; body: string }> = {
   },
   portal: {
     title: "Couldn’t open billing settings",
-    body: "Make sure the Customer Portal is enabled in your Stripe Dashboard (Settings → Billing → Customer portal).",
+    body: "Paddle couldn’t open the billing portal. Please try again in a moment.",
   },
-  stripe_error: {
+  payment_error: {
     title: "Something went wrong with checkout",
-    body: "Stripe returned an error. Please try again in a moment.",
+    body: "Our payment provider returned an error. Please try again in a moment.",
   },
 };
 
@@ -61,7 +65,7 @@ async function Message({
   const { error } = await searchParams;
   const info = typeof error === "string" ? ERRORS[error] : undefined;
 
-  // Backing out of Stripe returns to the original page; this page only explains errors.
+  // Backing out of Paddle checkout returns to the original page; this page only explains errors.
   if (!info) redirect("/account");
   return (
     <>

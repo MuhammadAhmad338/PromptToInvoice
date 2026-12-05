@@ -3,7 +3,7 @@
 AI invoicing for freelancers and small businesses: describe the work, get the invoice.
 
 This repo is the **frontend** (Next.js 16, React 19, Tailwind). The API — accounts, database,
-AI generation, Stripe — lives in its own repo:
+AI generation, Paddle billing — lives in its own repo:
 [PromptToInvoice-Backend](https://github.com/MuhammadAhmad338/PromptToInvoice-Backend).
 
 The browser only talks to this app. Every `/api/*` request is proxied to the API

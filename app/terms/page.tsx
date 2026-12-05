@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "The terms that apply when you use PromptToInvoice.",
 };
 
-const UPDATED = "December 5, 2026";
+const UPDATED = "December 6, 2026";
 
 const h2 = "mt-10 text-xl font-semibold text-navy";
 const p = "mt-3 leading-relaxed text-slate-600";
@@ -54,8 +54,17 @@ export default function TermsPage() {
             plans and their prices are shown on our pricing page.
           </li>
           <li>
-            Paid plans are billed monthly in advance through Stripe and renew automatically until you cancel.
-            You authorize us, through Stripe, to charge your payment method each billing period.
+            Our order process is conducted by our online reseller Paddle.com. Paddle.com is the merchant of
+            record for all our orders, handles billing, sales tax and VAT, and provides customer service
+            inquiries and handles returns. Paddle’s{" "}
+            <a href="https://www.paddle.com/legal/checkout-buyer-terms" className={a} target="_blank" rel="noreferrer">
+              buyer terms
+            </a>{" "}
+            also apply to your purchase.
+          </li>
+          <li>
+            Paid plans are billed monthly in advance and renew automatically until you cancel. You authorize
+            Paddle to charge your payment method each billing period.
           </li>
           <li>
             You can cancel any time from <span className="font-medium text-navy">Account → Manage billing</span>.
@@ -63,8 +72,15 @@ export default function TermsPage() {
             until then.
           </li>
           <li>
-            When you switch plans, Stripe prorates the difference on your next invoice. Except where required
-            by law, payments are non-refundable.
+            When you upgrade, you are charged the prorated difference right away; when you downgrade, the
+            unused part of your plan is credited toward future payments.
+          </li>
+          <li>
+            Refunds are covered by our{" "}
+            <Link href="/refunds" className={a}>
+              Refund Policy
+            </Link>
+            , including a 14-day money-back guarantee on your first payment.
           </li>
           <li>
             We may change prices or plan features. We will give you notice before a price change affects your
@@ -113,7 +129,7 @@ export default function TermsPage() {
 
         <h2 className={h2}>6. Third-party services</h2>
         <p className={p}>
-          The Service relies on third parties, including Stripe for payments, Google for sign-in and AI, and
+          The Service relies on third parties, including Paddle for payments, Google for sign-in and AI, and
           our hosting and database providers. Your use of those services may also be subject to their terms.
           We are not responsible for third-party services we do not control.
         </p>

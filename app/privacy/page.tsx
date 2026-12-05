@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "How PromptToInvoice collects, uses and protects your information.",
 };
 
-const UPDATED = "December 5, 2026";
+const UPDATED = "December 6, 2026";
 
 const h2 = "mt-10 text-xl font-semibold text-navy";
 const p = "mt-3 leading-relaxed text-slate-600";
@@ -57,8 +57,9 @@ export default function PrivacyPage() {
         </p>
         <p className={p}>
           <span className={strong}>Billing information.</span> If you subscribe to a paid plan, payment is
-          handled by Stripe. We never see or store your full card number. We store your Stripe customer and
-          subscription identifiers, your plan and its status.
+          handled by Paddle.com, our reseller and merchant of record, which collects your payment details,
+          billing address and tax information under its own privacy policy. We never see or store your full
+          card number. We store your Paddle customer and subscription identifiers, your plan and its status.
         </p>
         <p className={p}>
           <span className={strong}>Usage and technical information.</span> We count how many AI invoices you
@@ -107,7 +108,8 @@ export default function PrivacyPage() {
             Google’s AI service to draft the invoice.
           </li>
           <li>
-            <span className={strong}>Stripe</span>: payment processing and subscription billing.
+            <span className={strong}>Paddle</span>: our reseller and merchant of record, for checkout,
+            payments, tax and subscription billing.
           </li>
           <li>
             <span className={strong}>Vercel</span>: application hosting.
@@ -129,13 +131,13 @@ export default function PrivacyPage() {
         <p className={p}>
           We use only essential cookies: a secure, httpOnly session cookie that keeps you signed in (valid for
           up to 30 days), and a short-lived cookie that protects the Google sign-in flow. We do not use
-          advertising or third-party analytics cookies. Stripe may set its own cookies on its checkout pages.
+          advertising or third-party analytics cookies. Paddle may set its own cookies when its checkout opens.
         </p>
 
         <h2 className={h2}>Data retention</h2>
         <p className={p}>
           We keep your account and invoices for as long as your account exists. If you ask us to delete your
-          account, we delete your profile, business profiles, invoices and usage records. Stripe keeps billing
+          account, we delete your profile, business profiles, invoices and usage records. Paddle keeps billing
           records as required by law.
         </p>
 

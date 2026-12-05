@@ -20,12 +20,12 @@ async function SessionDetails({
 }: {
   searchParams: PageProps<"/checkout/success">["searchParams"];
 }) {
-  const { session_id } = await searchParams;
-  const sessionId = typeof session_id === "string" ? session_id : "";
+  const { txn } = await searchParams;
+  const txnId = typeof txn === "string" ? txn : "";
 
-  const session = sessionId
+  const session = txnId
     ? await apiGet<{ status: string | null; plan: string | null; email: string | null }>(
-        `/checkout/session?session_id=${encodeURIComponent(sessionId)}`,
+        `/checkout/session?txn=${encodeURIComponent(txnId)}`,
       )
     : null;
 
@@ -33,7 +33,7 @@ async function SessionDetails({
     return (
       <Card title="We couldn’t confirm this checkout">
         <p className="text-slate-600">
-          If you were charged, you’ll receive a receipt from Stripe by email.
+          If you were charged, you’ll receive a receipt from Paddle by email.
         </p>
         <Link href="/#pricing" className="mt-6 inline-block font-medium text-brand hover:underline">
           Back to pricing
