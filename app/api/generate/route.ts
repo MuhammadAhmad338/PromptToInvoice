@@ -23,9 +23,8 @@ type DraftResult =
   | { kind: "refusal" }
   | { kind: "incomplete" };
 
-async function generateWithAiml(userContent: string): Promise<DraftResult> {
-  const schema = JSON.stringify(z.toJSONSchema(InvoiceDraftSchema));
-  const res = await fetch(`${AIML_BASE_URL}/chat/completions`, {
+function callAiml(userContent: string, schema: string) {
+  return fetch(`${AIML_BASE_URL}/chat/completions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${AIML_API_KEY}`,
@@ -45,11 +44,23 @@ async function generateWithAiml(userContent: string): Promise<DraftResult> {
       ],
     }),
   });
+}
+
+async function generateWithAiml(userContent: string): Promise<DraftResult> {
+  const schema = JSON.stringify(z.toJSONSchema(InvoiceDraftSchema));
+  // Providers like Gemini return transient 503/429s under load; retry briefly.
+  let res = await callAiml(userContent, schema);
+  for (let attempt = 1; attempt < 3 && (res.status === 503 || res.status === 429); attempt++) {
+    await new Promise((r) => setTimeout(r, 1000 * attempt));
+    res = await callAiml(userContent, schema);
+  }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     let message = text;
     try {
-      message = JSON.parse(text)?.message ?? JSON.parse(text)?.error?.message ?? text;
+      const body = JSON.parse(text);
+      const err = Array.isArray(body) ? body[0] : body;
+      message = err?.error?.message ?? err?.message ?? text;
     } catch {}
     throw new ProviderError(res.status, message || res.statusText);
   }
