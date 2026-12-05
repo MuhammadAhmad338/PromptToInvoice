@@ -13,6 +13,10 @@ const ERRORS: Record<string, { title: string; body: string }> = {
     title: "Paddle rejected the API key",
     body: "Check that PADDLE_API_KEY is a valid key (pdl_sdbx_apikey_… for sandbox, pdl_live_apikey_… for live).",
   },
+  checkout_not_enabled: {
+    title: "Paid plans aren’t available yet",
+    body: "We’re finishing setting up payments. Please check back soon; the free Starter plan works in the meantime.",
+  },
   no_payment_link: {
     title: "Checkout isn’t set up yet",
     body: "Set a default payment link in Paddle (Checkout → Checkout settings) pointing to this site’s /pay page.",
