@@ -1,9 +1,10 @@
-import type { Metadata, Viewport } from "next";
+import "./globals.css"
 import Link from "next/link";
-import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 import { Suspense } from "react";
+import type { Metadata, Viewport } from "next";
 import SiteNav, { SiteNavFallback } from "@/components/SiteNav";
-import "./globals.css";
+import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
+
 
 const googleSansFlex = Google_Sans_Flex({
   variable: "--font-google-sans-flex",
