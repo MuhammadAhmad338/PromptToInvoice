@@ -47,12 +47,12 @@ export default function Home() {
             <p className="mb-4 inline-block rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
               AI invoicing for freelancers &amp; small businesses
             </p>
-            <h1 className="text-4xl font-bold leading-tight tracking-tight text-navy sm:text-5xl">
+            <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-navy sm:text-5xl">
               Describe the work.
               <br />
               <span className="text-brand">Get the invoice.</span>
             </h1>
-            <p className="mt-6 max-w-lg text-lg leading-8 text-slate-600">
+            <p className="mt-6 max-w-lg text-lg font-medium leading-8 text-slate-700">
               Skip the rigid forms and spreadsheet templates. Tell PromptToInvoice what you did, and
               AI drafts a complete invoice with line items, taxes, currency and terms in seconds.
             </p>
