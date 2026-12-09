@@ -3,8 +3,8 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/plans";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — PromptToInvoice",
-  description: "The terms that apply when you use PromptToInvoice.",
+  title: "Terms of Service — prompt2invoice",
+  description: "The terms that apply when you use prompt2invoice.",
 };
 
 const UPDATED = "December 6, 2026";
@@ -28,7 +28,7 @@ export default function TermsPage() {
         <p className="mt-2 text-sm text-slate-500">Last updated: {UPDATED}</p>
 
         <p className={p}>
-          These Terms of Service (“Terms”) govern your use of PromptToInvoice (“we”, “us”, the “Service”), an
+          These Terms of Service (“Terms”) govern your use of prompt2invoice (“we”, “us”, the “Service”), an
           online tool that turns plain-language descriptions of work into invoices. By creating an account or
           using the Service, you agree to these Terms and to our{" "}
           <Link href="/privacy" className={a}>
@@ -96,7 +96,7 @@ export default function TermsPage() {
         <p className={p}>
           The Service uses artificial intelligence to draft invoices from your descriptions. AI can make
           mistakes: it may misread amounts, dates, currencies, quantities or tax rates. You are responsible for
-          reviewing and correcting every invoice before you send it. PromptToInvoice is not an accounting, tax
+          reviewing and correcting every invoice before you send it. prompt2invoice is not an accounting, tax
           or legal service, and nothing it produces is professional advice. Check with a qualified advisor
           about the tax and invoicing rules that apply to you.
         </p>
@@ -136,7 +136,7 @@ export default function TermsPage() {
 
         <h2 className={h2}>7. Our service</h2>
         <p className={p}>
-          PromptToInvoice, including its software, design and branding, belongs to us and is protected by
+          prompt2invoice, including its software, design and branding, belongs to us and is protected by
           intellectual property laws. These Terms do not give you any rights to it beyond using the Service as
           offered. We may improve, change or discontinue features. We aim for the Service to be reliable, but
           we do not promise it will always be available or error-free. Keep your own copies of invoices you
@@ -195,7 +195,7 @@ export default function TermsPage() {
 
         <p className="mt-10 border-t border-slate-100 pt-6 text-sm">
           <Link href="/" className="text-slate-500 hover:text-navy">
-            ← Back to PromptToInvoice
+            ← Back to prompt2invoice
           </Link>
         </p>
       </article>

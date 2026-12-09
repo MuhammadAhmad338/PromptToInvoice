@@ -53,7 +53,7 @@ export default function Home() {
               <span className="text-brand">Get the invoice.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg font-medium leading-8 text-slate-700">
-              Skip the rigid forms and spreadsheet templates. Tell PromptToInvoice what you did, and
+              Skip the rigid forms and spreadsheet templates. Tell prompt2invoice what you did, and
               AI drafts a complete invoice with line items, taxes, currency and terms in seconds.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -176,7 +176,7 @@ export default function Home() {
 
       {/* Value proposition */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <h2 className="text-2xl font-bold sm:text-3xl text-navy">Why PromptToInvoice</h2>
+        <h2 className="text-2xl font-bold sm:text-3xl text-navy">Why prompt2invoice</h2>
         <p className="mt-4 max-w-3xl text-slate-600">
           Spreadsheets are too manual and full accounting suites are too complex. We sit deliberately
           in between: powerful enough to look professional, simple enough to use in minutes.
@@ -273,7 +273,7 @@ function PlanButton({ planId, featured }: { planId: string; featured?: boolean }
   }
   if (planId === "enterprise") {
     return (
-      <a href={`mailto:${CONTACT_EMAIL}?subject=PromptToInvoice%20Enterprise`} className={cls}>
+      <a href={`mailto:${CONTACT_EMAIL}?subject=prompt2invoice%20Enterprise`} className={cls}>
         Contact us
       </a>
     );

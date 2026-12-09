@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PaddleCheckout from "@/components/PaddleCheckout";
 
 export const metadata: Metadata = {
-  title: "Checkout — PromptToInvoice",
+  title: "Checkout — prompt2invoice",
   robots: { index: false },
 };
 

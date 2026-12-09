@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Join team — PromptToInvoice" };
+export const metadata: Metadata = { title: "Join team — prompt2invoice" };
 
 const ERRORS: Record<string, string> = {
   invalid: "This invite link is invalid or has expired. Ask the plan owner for a new one.",
@@ -40,7 +40,7 @@ async function JoinForm({ searchParams }: { searchParams: PageProps<"/join">["se
     <>
       <h1 className="text-2xl font-bold text-navy">Join a Business team</h1>
       <p className="mt-2 text-sm text-slate-500">
-        {invite?.ownerName ? `${invite.ownerName} invited you` : "You’ve been invited"} to a PromptToInvoice
+        {invite?.ownerName ? `${invite.ownerName} invited you` : "You’ve been invited"} to a prompt2invoice
         Business plan: unlimited AI invoices, branded templates, analytics and advanced reporting.
       </p>
       {message && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{message}</p>}
@@ -72,7 +72,7 @@ async function JoinForm({ searchParams }: { searchParams: PageProps<"/join">["se
         </div>
       )}
       <Link href="/" className="mt-6 inline-block text-sm text-slate-500 hover:text-navy">
-        ← Back to PromptToInvoice
+        ← Back to prompt2invoice
       </Link>
     </>
   );

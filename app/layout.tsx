@@ -17,7 +17,7 @@ const googleSansCode = Google_Sans_Code({
   subsets: ["latin"],
 });
 
-const TITLE = "PromptToInvoice — Describe the work, get the invoice";
+const TITLE = "prompt2invoice — Describe the work, get the invoice";
 const DESCRIPTION =
   "AI-powered invoicing for freelancers and small businesses. Turn plain language into professional, ready-to-send invoices in seconds.";
 
@@ -25,12 +25,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: DESCRIPTION,
-  applicationName: "PromptToInvoice",
+  applicationName: "prompt2invoice",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "PromptToInvoice",
+    siteName: "prompt2invoice",
     title: TITLE,
     description: DESCRIPTION,
   },
@@ -60,7 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-sm font-bold text-white">
                 P
               </span>
-              <span className="truncate">PromptToInvoice</span>
+              <span className="truncate">prompt2invoice</span>
             </Link>
             <Suspense fallback={<SiteNavFallback />}>
               <SiteNav />
@@ -73,13 +73,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="max-w-xs">
               <div className="flex items-center gap-2 font-semibold text-navy">
                 <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-xs font-bold text-white">P</span>
-                PromptToInvoice
+                prompt2invoice
               </div>
               <p className="mt-2 text-slate-500">
                 Describe the work, get the invoice. Built for freelancers and small businesses in the US &amp; Europe.
               </p>
               <p className="mt-3 text-slate-400">
-                PromptToInvoice ·{" "}
                 <a href={SITE_URL} className="hover:text-navy">{SITE_DOMAIN}</a>
               </p>
             </div>

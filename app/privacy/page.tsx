@@ -3,8 +3,8 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/plans";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — PromptToInvoice",
-  description: "How PromptToInvoice collects, uses and protects your information.",
+  title: "Privacy Policy — prompt2invoice",
+  description: "How prompt2invoice collects, uses and protects your information.",
 };
 
 const UPDATED = "December 6, 2026";
@@ -28,9 +28,9 @@ export default function PrivacyPage() {
         <p className="mt-2 text-sm text-slate-500">Last updated: {UPDATED}</p>
 
         <p className={p}>
-          PromptToInvoice (“we”, “us”) helps freelancers and small businesses turn a plain-language
+          prompt2invoice (“we”, “us”) helps freelancers and small businesses turn a plain-language
           description of their work into an invoice. This policy explains what information we collect when
-          you use PromptToInvoice, why we collect it, who we share it with, and the choices you have.
+          you use prompt2invoice, why we collect it, who we share it with, and the choices you have.
         </p>
 
         <h2 className={h2}>Information we collect</h2>
@@ -82,8 +82,8 @@ export default function PrivacyPage() {
         <h2 className={h2}>Google user data</h2>
         <p className={p}>
           Information we receive from Google (your name, email address and Google account identifier) is used
-          only to sign you in and to identify your PromptToInvoice account. We do not share it with third
-          parties except the service providers listed below that help us run PromptToInvoice. We do not use it
+          only to sign you in and to identify your prompt2invoice account. We do not share it with third
+          parties except the service providers listed below that help us run prompt2invoice. We do not use it
           for advertising, and we do not use it to train AI models. Our use of information received from
           Google APIs adheres to the{" "}
           <a
@@ -100,7 +100,7 @@ export default function PrivacyPage() {
         <h2 className={h2}>Who we share information with</h2>
         <p className={p}>
           We share information only with service providers that process it on our behalf to run
-          PromptToInvoice:
+          prompt2invoice:
         </p>
         <ul className={ul}>
           <li>
@@ -160,13 +160,13 @@ export default function PrivacyPage() {
 
         <h2 className={h2}>International transfers</h2>
         <p className={p}>
-          PromptToInvoice is operated with providers based in the United States. If you use it from another
+          prompt2invoice is operated with providers based in the United States. If you use it from another
           country, including the EU or UK, your information will be processed in the United States.
         </p>
 
         <h2 className={h2}>Children</h2>
         <p className={p}>
-          PromptToInvoice is a business tool and is not intended for children under 16. We do not knowingly
+          prompt2invoice is a business tool and is not intended for children under 16. We do not knowingly
           collect information from children.
         </p>
 
@@ -181,7 +181,7 @@ export default function PrivacyPage() {
 
         <p className="mt-10 border-t border-slate-100 pt-6 text-sm">
           <Link href="/" className="text-slate-500 hover:text-navy">
-            ← Back to PromptToInvoice
+            ← Back to prompt2invoice
           </Link>
         </p>
       </article>

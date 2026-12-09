@@ -1,4 +1,4 @@
-# PromptToInvoice
+# prompt2invoice
 
 AI invoicing for freelancers and small businesses: describe the work, get the invoice.
 

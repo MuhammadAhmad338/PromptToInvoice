@@ -3,8 +3,8 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/plans";
 
 export const metadata: Metadata = {
-  title: "Refund Policy — PromptToInvoice",
-  description: "When and how you can get a refund for a PromptToInvoice subscription.",
+  title: "Refund Policy — prompt2invoice",
+  description: "When and how you can get a refund for a prompt2invoice subscription.",
 };
 
 const UPDATED = "December 6, 2026";
@@ -28,7 +28,7 @@ export default function RefundsPage() {
         <p className="mt-2 text-sm text-slate-500">Last updated: {UPDATED}</p>
 
         <p className={p}>
-          We want you to be happy with PromptToInvoice. You can try the Starter plan for free before you pay,
+          We want you to be happy with prompt2invoice. You can try the Starter plan for free before you pay,
           and if a paid plan isn’t right for you, this policy explains how to get your money back.
         </p>
 
@@ -90,7 +90,7 @@ export default function RefundsPage() {
 
         <p className="mt-10 border-t border-slate-100 pt-6 text-sm">
           <Link href="/" className="text-slate-500 hover:text-navy">
-            ← Back to PromptToInvoice
+            ← Back to prompt2invoice
           </Link>
         </p>
       </article>

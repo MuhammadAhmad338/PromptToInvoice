@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
 import { CONTACT_EMAIL, getPlan, PAID_PLAN_IDS, type AccountInfo } from "@/lib/plans";
 
-export const metadata: Metadata = { title: "Account — PromptToInvoice" };
+export const metadata: Metadata = { title: "Account — prompt2invoice" };
 
 /** GET /api/account/details */
 type Account = Omit<AccountInfo, "planName"> & {
@@ -161,8 +161,8 @@ async function AccountDetails({ searchParams }: { searchParams: PageProps<"/acco
         <a
           href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
             ent.prioritySupport
-              ? `[Priority] PromptToInvoice support (${sub?.id ?? "business"})`
-              : "PromptToInvoice support",
+              ? `[Priority] prompt2invoice support (${sub?.id ?? "business"})`
+              : "prompt2invoice support",
           )}`}
           className={`${secondary} mt-4 inline-block`}
         >

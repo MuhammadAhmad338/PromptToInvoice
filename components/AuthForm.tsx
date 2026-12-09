@@ -57,7 +57,7 @@ export default function AuthForm({
       <p className="mt-1 text-sm text-slate-500">
         {isSignup
           ? "Start with 5 free AI invoices a month. No card needed."
-          : "Welcome back to PromptToInvoice."}
+          : "Welcome back to prompt2invoice."}
       </p>
 
       {notice && !error && (
@@ -137,7 +137,7 @@ export default function AuthForm({
       )}
 
       <p className="mt-6 text-center text-sm text-slate-500">
-        {isSignup ? "Already have an account? " : "New to PromptToInvoice? "}
+        {isSignup ? "Already have an account? " : "New to prompt2invoice? "}
         <Link href={withNext(isSignup ? "/login" : "/signup")} className="font-medium text-brand hover:underline">
           {isSignup ? "Sign in" : "Create an account"}
         </Link>

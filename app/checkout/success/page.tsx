@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
 import { getPlan } from "@/lib/plans";
 
-export const metadata = { title: "Subscription confirmed — PromptToInvoice" };
+export const metadata = { title: "Subscription confirmed — prompt2invoice" };
 
 export default function SuccessPage({ searchParams }: PageProps<"/checkout/success">) {
   return (
@@ -45,7 +45,7 @@ async function SessionDetails({
   const plan = getPlan(session.plan ?? "");
 
   return (
-    <Card title={`Welcome to ${plan?.name ?? "PromptToInvoice"}!`} success>
+    <Card title={`Welcome to ${plan?.name ?? "prompt2invoice"}!`} success>
       <p className="text-slate-600">
         Your {plan?.name} features are now on for your account
         {session.email && (

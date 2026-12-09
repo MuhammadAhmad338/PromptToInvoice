@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-export const metadata = { title: "Checkout — PromptToInvoice" };
+export const metadata = { title: "Checkout — prompt2invoice" };
 
 const ERRORS: Record<string, { title: string; body: string }> = {
   not_configured: {

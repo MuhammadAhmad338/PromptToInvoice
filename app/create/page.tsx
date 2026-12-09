@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import InvoiceGenerator from "@/components/InvoiceGenerator";
 
 export const metadata: Metadata = {
-  title: "Create invoice — PromptToInvoice",
+  title: "Create invoice — prompt2invoice",
 };
 
 export default function CreatePage({ searchParams }: PageProps<"/create">) {

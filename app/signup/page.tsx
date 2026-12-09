@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import AuthForm from "@/components/AuthForm";
 
-export const metadata: Metadata = { title: "Create account — PromptToInvoice" };
+export const metadata: Metadata = { title: "Create account — prompt2invoice" };
 
 /** Only same-site paths are allowed as the post-login destination. */
 function safeNext(value: unknown) {
