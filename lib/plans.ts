@@ -1,5 +1,5 @@
 /** Sales and support address shown on the site and in the legal pages. */
-export const CONTACT_EMAIL = "ahmadmuhammad.7700@gmail.com";
+export const CONTACT_EMAIL = "support@prompt2invoice.com";
 
 export type PlanId = "starter" | "professional" | "business" | "enterprise";
 
