@@ -41,4 +41,15 @@ Deploy the API first (its README covers Render), then:
 4. In Google Cloud, add `https://<your-domain>` as an authorized JavaScript origin and
    `https://<your-domain>/api/auth/google/callback` as a redirect URI.
 
-For a custom domain: add it in Vercel, then update the API's `FRONTEND_URL` and the Google OAuth URLs.
+### Custom domain (prompt2invoice.com)
+
+The site's public address lives in `lib/site.ts` (canonical URLs, social previews, `robots.txt`, sitemap).
+
+1. Vercel → Project → **Settings → Domains** → add `prompt2invoice.com` and `www.prompt2invoice.com`
+   (redirect `www` to the apex).
+2. At your registrar, add the DNS records Vercel shows (usually an `A` record `@ → 76.76.21.21`
+   and a `CNAME` record `www → cname.vercel-dns.com`).
+3. Set the API's `FRONTEND_URL=https://prompt2invoice.com` and redeploy it.
+4. In Google Cloud, add `https://prompt2invoice.com` as an authorized JavaScript origin and
+   `https://prompt2invoice.com/api/auth/google/callback` as a redirect URI.
+5. In Paddle, add `prompt2invoice.com` to your approved checkout domains.

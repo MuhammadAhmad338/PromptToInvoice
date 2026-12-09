@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import SiteNav, { SiteNavFallback } from "@/components/SiteNav";
+import { SITE_DOMAIN, SITE_URL } from "@/lib/site";
 import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 
 
@@ -16,10 +17,28 @@ const googleSansCode = Google_Sans_Code({
   subsets: ["latin"],
 });
 
+const TITLE = "PromptToInvoice — Describe the work, get the invoice";
+const DESCRIPTION =
+  "AI-powered invoicing for freelancers and small businesses. Turn plain language into professional, ready-to-send invoices in seconds.";
+
 export const metadata: Metadata = {
-  title: "PromptToInvoice — Describe the work, get the invoice",
-  description:
-    "AI-powered invoicing for freelancers and small businesses. Turn plain language into professional, ready-to-send invoices in seconds.",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "PromptToInvoice",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "PromptToInvoice",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {
@@ -58,6 +77,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
               <p className="mt-2 text-slate-500">
                 Describe the work, get the invoice. Built for freelancers and small businesses in the US &amp; Europe.
+              </p>
+              <p className="mt-3 text-slate-400">
+                PromptToInvoice ·{" "}
+                <a href={SITE_URL} className="hover:text-navy">{SITE_DOMAIN}</a>
               </p>
             </div>
             <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-slate-600">
