@@ -3,8 +3,20 @@
 import Link from "next/link";
 import { useAccount } from "@/lib/useAccount";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { CURRENCIES, formatDate, formatMoney, sumByCurrency, type Currency } from "@/lib/invoice";
-import { invoiceTotal, useInvoices, useProfiles, type InvoiceStatus, type SavedInvoice } from "@/lib/store";
+import {
+  CURRENCIES,
+  formatDate,
+  formatMoney,
+  sumByCurrency,
+  type Currency,
+} from "@/lib/invoice";
+import {
+  invoiceTotal,
+  useInvoices,
+  useProfiles,
+  type InvoiceStatus,
+  type SavedInvoice,
+} from "@/lib/store";
 
 const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6";
 
@@ -14,10 +26,14 @@ function todayISO() {
 }
 
 function daysBetween(fromISO: string, toISO: string) {
-  return Math.round((Date.parse(`${toISO}T00:00:00`) - Date.parse(`${fromISO}T00:00:00`)) / 86_400_000);
+  return Math.round(
+    (Date.parse(`${toISO}T00:00:00`) - Date.parse(`${fromISO}T00:00:00`)) /
+      86_400_000,
+  );
 }
 
-const isOverdue = (s: SavedInvoice, today: string) => s.status !== "paid" && s.invoice.dueDate < today;
+const isOverdue = (s: SavedInvoice, today: string) =>
+  s.status !== "paid" && s.invoice.dueDate < today;
 
 const RANGES = [
   { id: "30", label: "30 days", days: 30 },
@@ -27,7 +43,7 @@ const RANGES = [
 ] as const;
 type RangeId = (typeof RANGES)[number]["id"];
 
-const noopSubscribe = () => () => { };
+const noopSubscribe = () => () => {};
 
 /** Reads the clock and the account's saved data, so it renders after hydration. */
 export default function Dashboard() {
@@ -49,7 +65,9 @@ function DashboardContent({ today }: { today: string }) {
   const { invoices, setStatus, remove, loaded: dataLoaded } = useInvoices();
   const { profiles } = useProfiles(ent.maxProfiles);
 
-  const usedCurrencies = CURRENCIES.filter((c) => invoices.some((s) => s.invoice.currency === c));
+  const usedCurrencies = CURRENCIES.filter((c) =>
+    invoices.some((s) => s.invoice.currency === c),
+  );
   const [currencyPick, setCurrency] = useState<Currency | null>(null);
   const currency = currencyPick ?? usedCurrencies[0] ?? "USD";
   const [profileId, setProfileId] = useState("all");
@@ -108,7 +126,12 @@ function DashboardContent({ today }: { today: string }) {
           )}
           {ent.advancedReporting && (
             <>
-              <Segmented options={[...RANGES]} value={range} onChange={(r) => setRange(r as RangeId)} label="Date range" />
+              <Segmented
+                options={[...RANGES]}
+                value={range}
+                onChange={(r) => setRange(r as RangeId)}
+                label="Date range"
+              />
               {profiles.length > 1 && (
                 <select
                   value={profileId}
@@ -143,7 +166,9 @@ function DashboardContent({ today }: { today: string }) {
           body="See what you’ve billed, what’s outstanding and overdue, monthly trends and your top clients."
         />
       ) : (
-        ent.analytics && <Analytics invoices={inCurrency} money={money} today={today} />
+        ent.analytics && (
+          <Analytics invoices={inCurrency} money={money} today={today} />
+        )
       )}
 
       {loaded && ent.analytics && !ent.advancedReporting && (
@@ -154,10 +179,20 @@ function DashboardContent({ today }: { today: string }) {
         />
       )}
       {ent.advancedReporting && (
-        <AdvancedReports invoices={inCurrency} money={money} today={today} profiles={profiles} />
+        <AdvancedReports
+          invoices={inCurrency}
+          money={money}
+          today={today}
+          profiles={profiles}
+        />
       )}
 
-      <InvoiceList invoices={filtered} today={today} setStatus={setStatus} remove={remove} />
+      <InvoiceList
+        invoices={filtered}
+        today={today}
+        setStatus={setStatus}
+        remove={remove}
+      />
     </main>
   );
 }
@@ -174,10 +209,13 @@ function Analytics({
   today: string;
 }) {
   const month = today.slice(0, 7);
-  const sum = (list: SavedInvoice[]) => list.reduce((a, s) => a + invoiceTotal(s), 0);
+  const sum = (list: SavedInvoice[]) =>
+    list.reduce((a, s) => a + invoiceTotal(s), 0);
   const unpaid = invoices.filter((s) => s.status !== "paid");
   const overdue = unpaid.filter((s) => isOverdue(s, today));
-  const thisMonth = invoices.filter((s) => s.invoice.issueDate.startsWith(month));
+  const thisMonth = invoices.filter((s) =>
+    s.invoice.issueDate.startsWith(month),
+  );
   const paidThisMonth = invoices.filter((s) => s.paidAt?.startsWith(month));
 
   // Last 6 months, billed by issue date.
@@ -198,9 +236,21 @@ function Analytics({
   return (
     <>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat label="Billed this month" value={money(sum(thisMonth))} sub={`${thisMonth.length} invoices`} />
-        <Stat label="Collected this month" value={money(sum(paidThisMonth))} sub={`${paidThisMonth.length} paid`} />
-        <Stat label="Outstanding" value={money(sum(unpaid))} sub={`${unpaid.length} unpaid`} />
+        <Stat
+          label="Billed this month"
+          value={money(sum(thisMonth))}
+          sub={`${thisMonth.length} invoices`}
+        />
+        <Stat
+          label="Collected this month"
+          value={money(sum(paidThisMonth))}
+          sub={`${paidThisMonth.length} paid`}
+        />
+        <Stat
+          label="Outstanding"
+          value={money(sum(unpaid))}
+          sub={`${unpaid.length} unpaid`}
+        />
         <Stat
           label="Overdue"
           value={money(sum(overdue))}
@@ -212,12 +262,22 @@ function Analytics({
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <section className={card}>
           <h2 className="font-semibold text-navy">Billed per month</h2>
-          <div className="mt-6 flex h-40 items-end gap-2 border-b border-slate-200 sm:h-48 sm:gap-3" role="list">
+          <div
+            className="mt-6 flex h-40 items-end gap-2 border-b border-slate-200 sm:h-48 sm:gap-3"
+            role="list"
+          >
             {months.map((m) => (
-              <div key={m.key} role="listitem" className="group relative flex h-full flex-1 flex-col justify-end">
+              <div
+                key={m.key}
+                role="listitem"
+                className="group relative flex h-full flex-1 flex-col justify-end"
+              >
                 <div
                   className="w-full rounded-t bg-brand transition-opacity group-hover:opacity-80"
-                  style={{ height: `${(m.value / max) * 100}%`, minHeight: m.value > 0 ? 4 : 0 }}
+                  style={{
+                    height: `${(m.value / max) * 100}%`,
+                    minHeight: m.value > 0 ? 4 : 0,
+                  }}
                   aria-label={`${m.label}: ${money(m.value)}`}
                 />
                 <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-navy px-2 py-1 text-xs text-white group-hover:block">
@@ -244,7 +304,9 @@ function Analytics({
               {clients.map((c) => (
                 <li key={c.name} className="flex justify-between gap-3">
                   <span className="truncate text-slate-700">{c.name}</span>
-                  <span className="font-medium tabular-nums text-navy">{money(c.billed)}</span>
+                  <span className="font-medium tabular-nums text-navy">
+                    {money(c.billed)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -256,7 +318,10 @@ function Analytics({
 }
 
 function topClients(invoices: SavedInvoice[]) {
-  const map = new Map<string, { name: string; billed: number; paid: number; count: number }>();
+  const map = new Map<
+    string,
+    { name: string; billed: number; paid: number; count: number }
+  >();
   for (const s of invoices) {
     const name = s.invoice.client.name || "Client";
     const row = map.get(name) ?? { name, billed: 0, paid: 0, count: 0 };
@@ -292,19 +357,35 @@ function AdvancedReports({
 }) {
   const unpaid = invoices.filter((s) => s.status !== "paid");
   const aging = AGING.map((b) => {
-    const list = unpaid.filter((s) => b.test(daysBetween(s.invoice.dueDate, today)));
-    return { label: b.label, count: list.length, total: list.reduce((a, s) => a + invoiceTotal(s), 0) };
+    const list = unpaid.filter((s) =>
+      b.test(daysBetween(s.invoice.dueDate, today)),
+    );
+    return {
+      label: b.label,
+      count: list.length,
+      total: list.reduce((a, s) => a + invoiceTotal(s), 0),
+    };
   });
 
   const paid = invoices.filter((s) => s.status === "paid" && s.paidAt);
   const avgDaysToPay = paid.length
-    ? Math.round(paid.reduce((a, s) => a + daysBetween(s.invoice.issueDate, s.paidAt!.slice(0, 10)), 0) / paid.length)
+    ? Math.round(
+        paid.reduce(
+          (a, s) =>
+            a + daysBetween(s.invoice.issueDate, s.paidAt!.slice(0, 10)),
+          0,
+        ) / paid.length,
+      )
     : null;
 
   const byProfile = profiles
     .map((p) => {
       const list = invoices.filter((s) => s.profileId === p.id);
-      return { name: p.name || "Untitled profile", count: list.length, total: list.reduce((a, s) => a + invoiceTotal(s), 0) };
+      return {
+        name: p.name || "Untitled profile",
+        count: list.length,
+        total: list.reduce((a, s) => a + invoiceTotal(s), 0),
+      };
     })
     .filter((r) => r.count > 0);
 
@@ -314,34 +395,62 @@ function AdvancedReports({
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold text-navy">Receivables aging</h2>
           <span className="text-xs text-slate-500">
-            Avg. time to pay: {avgDaysToPay === null ? "—" : `${avgDaysToPay} days`}
+            Avg. time to pay:{" "}
+            {avgDaysToPay === null ? "—" : `${avgDaysToPay} days`}
           </span>
         </div>
-        <Table head={["Bucket", "Invoices", "Amount"]} rows={aging.map((a) => [a.label, a.count, money(a.total)])} />
+        <Table
+          head={["Bucket", "Invoices", "Amount"]}
+          rows={aging.map((a) => [a.label, a.count, money(a.total)])}
+        />
       </section>
 
       <section className={card}>
         <h2 className="font-semibold text-navy">Revenue by client</h2>
         <Table
           head={["Client", "Invoices", "Billed", "Collected"]}
-          rows={topClients(invoices).map((c) => [c.name, c.count, money(c.billed), money(c.paid)])}
+          rows={topClients(invoices).map((c) => [
+            c.name,
+            c.count,
+            money(c.billed),
+            money(c.paid),
+          ])}
           empty="No invoices in this range."
         />
       </section>
 
       {byProfile.length > 1 && (
         <section className={`${card} lg:col-span-2`}>
-          <h2 className="font-semibold text-navy">Revenue by business profile</h2>
-          <Table head={["Profile", "Invoices", "Billed"]} rows={byProfile.map((r) => [r.name, r.count, money(r.total)])} />
+          <h2 className="font-semibold text-navy">
+            Revenue by business profile
+          </h2>
+          <Table
+            head={["Profile", "Invoices", "Billed"]}
+            rows={byProfile.map((r) => [r.name, r.count, money(r.total)])}
+          />
         </section>
       )}
     </div>
   );
 }
 
-function downloadCsv(invoices: SavedInvoice[], profiles: { id: string; name: string }[]) {
+function downloadCsv(
+  invoices: SavedInvoice[],
+  profiles: { id: string; name: string }[],
+) {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const head = ["Invoice", "Profile", "Client", "Client email", "Issued", "Due", "Status", "Paid on", "Currency", "Total"];
+  const head = [
+    "Invoice",
+    "Profile",
+    "Client",
+    "Client email",
+    "Issued",
+    "Due",
+    "Status",
+    "Paid on",
+    "Currency",
+    "Total",
+  ];
   const rows = invoices.map((s) => [
     s.invoice.number,
     profiles.find((p) => p.id === s.profileId)?.name ?? "",
@@ -365,7 +474,11 @@ function downloadCsv(invoices: SavedInvoice[], profiles: { id: string; name: str
 
 // ---------- All plans: invoice list ----------
 
-const STATUS_LABEL: Record<InvoiceStatus, string> = { draft: "Draft", sent: "Sent", paid: "Paid" };
+const STATUS_LABEL: Record<InvoiceStatus, string> = {
+  draft: "Draft",
+  sent: "Sent",
+  paid: "Paid",
+};
 
 function InvoiceList({
   invoices,
@@ -378,7 +491,12 @@ function InvoiceList({
   setStatus: (id: string, s: InvoiceStatus) => void;
   remove: (id: string) => void;
 }) {
-  const totals = sumByCurrency(invoices.map((s) => ({ currency: s.invoice.currency, amount: invoiceTotal(s) })));
+  const totals = sumByCurrency(
+    invoices.map((s) => ({
+      currency: s.invoice.currency,
+      amount: invoiceTotal(s),
+    })),
+  );
 
   return (
     <section className={card}>
@@ -386,21 +504,35 @@ function InvoiceList({
         <h2 className="font-semibold text-navy">Invoices</h2>
         <span className="text-sm text-slate-500">
           {invoices.length} total
-          {Object.entries(totals).map(([c, v]) => ` · ${formatMoney(v, c as Currency)}`)}
+          {Object.entries(totals).map(
+            ([c, v]) => ` · ${formatMoney(v, c as Currency)}`,
+          )}
         </span>
       </div>
       {invoices.length === 0 ? (
         <div className="mt-4 flex flex-col items-center rounded-xl border border-dashed border-slate-200 px-6 py-12 text-center">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand" aria-hidden>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <div
+            className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"
+            aria-hidden
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
               <path d="M14 3v5h5M9 13h6M9 17h4" />
             </svg>
           </div>
           <h3 className="mt-4 font-semibold text-navy">No invoices yet</h3>
           <p className="mt-1 max-w-sm text-sm text-slate-500">
-            Describe your work in a sentence and AI drafts the invoice. Save it and it shows up here, ready to
-            track until it’s paid.
+            Describe your work in a sentence and AI drafts the invoice. Save it
+            and it shows up here, ready to track until it’s paid.
           </p>
           <Link
             href="/create"
@@ -417,8 +549,12 @@ function InvoiceList({
               <li key={s.id} className="py-3">
                 <div className="flex items-start justify-between gap-3">
                   <Link href={`/create?invoice=${s.id}`} className="min-w-0">
-                    <div className="truncate font-medium text-navy">{s.invoice.client.name || "Client"}</div>
-                    <div className="font-mono text-xs text-slate-500">{s.invoice.number}</div>
+                    <div className="truncate font-medium text-navy">
+                      {s.invoice.client.name || "Client"}
+                    </div>
+                    <div className="font-mono text-xs text-slate-500">
+                      {s.invoice.number}
+                    </div>
                   </Link>
                   <div className="shrink-0 text-right font-semibold tabular-nums text-navy">
                     {formatMoney(invoiceTotal(s), s.invoice.currency)}
@@ -427,13 +563,17 @@ function InvoiceList({
                 <div className="mt-1 text-xs text-slate-500">
                   Due {formatDate(s.invoice.dueDate)}
                   {isOverdue(s, today) && (
-                    <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700">⚠ Overdue</span>
+                    <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700">
+                      ⚠ Overdue
+                    </span>
                   )}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <select
                     value={s.status}
-                    onChange={(e) => setStatus(s.id, e.target.value as InvoiceStatus)}
+                    onChange={(e) =>
+                      setStatus(s.id, e.target.value as InvoiceStatus)
+                    }
                     className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-navy"
                     aria-label={`Status of ${s.invoice.number}`}
                   >
@@ -452,7 +592,8 @@ function InvoiceList({
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm(`Delete invoice ${s.invoice.number}?`)) remove(s.id);
+                      if (confirm(`Delete invoice ${s.invoice.number}?`))
+                        remove(s.id);
                     }}
                     className="rounded-full px-3 py-1.5 text-sm text-slate-400 hover:text-red-600"
                   >
@@ -479,13 +620,21 @@ function InvoiceList({
               <tbody>
                 {invoices.map((s) => (
                   <tr key={s.id} className="border-b border-slate-100">
-                    <td className="py-2.5 pr-3 font-mono text-xs text-slate-600">{s.invoice.number}</td>
-                    <td className="py-2.5 pr-3 text-navy">{s.invoice.client.name || "Client"}</td>
-                    <td className="py-2.5 pr-3 text-slate-600">{formatDate(s.invoice.issueDate)}</td>
+                    <td className="py-2.5 pr-3 font-mono text-xs text-slate-600">
+                      {s.invoice.number}
+                    </td>
+                    <td className="py-2.5 pr-3 text-navy">
+                      {s.invoice.client.name || "Client"}
+                    </td>
+                    <td className="py-2.5 pr-3 text-slate-600">
+                      {formatDate(s.invoice.issueDate)}
+                    </td>
                     <td className="py-2.5 pr-3 text-slate-600">
                       {formatDate(s.invoice.dueDate)}
                       {isOverdue(s, today) && (
-                        <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">⚠ Overdue</span>
+                        <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                          ⚠ Overdue
+                        </span>
                       )}
                     </td>
                     <td className="py-2.5 pr-3 text-right tabular-nums text-navy">
@@ -494,7 +643,9 @@ function InvoiceList({
                     <td className="py-2.5 pr-3">
                       <select
                         value={s.status}
-                        onChange={(e) => setStatus(s.id, e.target.value as InvoiceStatus)}
+                        onChange={(e) =>
+                          setStatus(s.id, e.target.value as InvoiceStatus)
+                        }
                         className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-navy"
                         aria-label={`Status of ${s.invoice.number}`}
                       >
@@ -506,13 +657,17 @@ function InvoiceList({
                       </select>
                     </td>
                     <td className="whitespace-nowrap py-2.5 text-right">
-                      <Link href={`/create?invoice=${s.id}`} className="font-medium text-brand hover:underline">
+                      <Link
+                        href={`/create?invoice=${s.id}`}
+                        className="font-medium text-brand hover:underline"
+                      >
                         Open
                       </Link>
                       <button
                         type="button"
                         onClick={() => {
-                          if (confirm(`Delete invoice ${s.invoice.number}?`)) remove(s.id);
+                          if (confirm(`Delete invoice ${s.invoice.number}?`))
+                            remove(s.id);
                         }}
                         className="ml-3 text-slate-400 hover:text-red-600"
                       >
@@ -532,12 +687,26 @@ function InvoiceList({
 
 // ---------- small pieces ----------
 
-function Stat({ label, value, sub, alert }: { label: string; value: string; sub: string; alert?: boolean }) {
+function Stat({
+  label,
+  value,
+  sub,
+  alert,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  alert?: boolean;
+}) {
   return (
     <div className={card}>
       <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className="mt-2 text-lg font-bold break-words tabular-nums text-navy sm:text-2xl">{value}</div>
-      <div className={`mt-1 text-xs ${alert ? "font-medium text-red-700" : "text-slate-500"}`}>
+      <div className="mt-2 text-lg font-bold break-words tabular-nums text-navy sm:text-2xl">
+        {value}
+      </div>
+      <div
+        className={`mt-1 text-xs ${alert ? "font-medium text-red-700" : "text-slate-500"}`}
+      >
         {alert && "⚠ "}
         {sub}
       </div>
@@ -545,15 +714,31 @@ function Stat({ label, value, sub, alert }: { label: string; value: string; sub:
   );
 }
 
-function Table({ head, rows, empty }: { head: string[]; rows: (string | number)[][]; empty?: string }) {
-  if (rows.length === 0) return <p className="mt-4 text-sm text-slate-400">{empty ?? "Nothing to show."}</p>;
+function Table({
+  head,
+  rows,
+  empty,
+}: {
+  head: string[];
+  rows: (string | number)[][];
+  empty?: string;
+}) {
+  if (rows.length === 0)
+    return (
+      <p className="mt-4 text-sm text-slate-400">
+        {empty ?? "Nothing to show."}
+      </p>
+    );
   return (
     <div className="mt-4 overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
             {head.map((h, i) => (
-              <th key={h} className={`py-2 font-medium ${i > 0 ? "text-right" : ""}`}>
+              <th
+                key={h}
+                className={`py-2 font-medium ${i > 0 ? "text-right" : ""}`}
+              >
                 {h}
               </th>
             ))}
@@ -563,7 +748,10 @@ function Table({ head, rows, empty }: { head: string[]; rows: (string | number)[
           {rows.map((r, ri) => (
             <tr key={ri} className="border-b border-slate-100">
               {r.map((cell, i) => (
-                <td key={i} className={`py-2 ${i > 0 ? "text-right tabular-nums text-navy" : "text-slate-700"}`}>
+                <td
+                  key={i}
+                  className={`py-2 ${i > 0 ? "text-right tabular-nums text-navy" : "text-slate-700"}`}
+                >
                   {cell}
                 </td>
               ))}
@@ -587,7 +775,11 @@ function Segmented({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg bg-slate-100 p-0.5">
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex rounded-lg bg-slate-100 p-0.5"
+    >
       {options.map((o) => (
         <button
           key={o.id}
@@ -603,18 +795,34 @@ function Segmented({
   );
 }
 
-function Locked({ plan, title, body }: { plan: string; title: string; body: string }) {
+function Locked({
+  plan,
+  title,
+  body,
+}: {
+  plan: string;
+  title: string;
+  body: string;
+}) {
   return (
-    <section className={`${card} flex flex-wrap items-center justify-between gap-4 border-dashed`}>
+    <section
+      className={`${card} flex flex-wrap items-center justify-between gap-4 border-dashed`}
+    >
       <div>
         <h2 className="font-semibold text-navy">
-          🔒 {title} <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500">{plan}</span>
+          🔒 {title}{" "}
+          <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500">
+            {plan}
+          </span>
         </h2>
         <p className="mt-1 max-w-xl text-sm text-slate-500">{body}</p>
       </div>
       <form action="/api/checkout" method="post">
         <input type="hidden" name="plan" value={plan.toLowerCase()} />
-        <button type="submit" className="rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark">
+        <button
+          type="submit"
+          className="rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark"
+        >
           Upgrade to {plan}
         </button>
       </form>
