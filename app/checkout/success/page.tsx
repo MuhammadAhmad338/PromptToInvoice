@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
 import { getPlan } from "@/lib/plans";
+import { LogoMark } from "@/components/Logo";
 
 export const metadata = { title: "Subscription confirmed — prompt2invoice" };
 
@@ -85,10 +86,15 @@ function Card({
 }) {
   return (
     <div className="rounded-2xl bg-white p-6 text-center sm:p-10 shadow-sm ring-1 ring-slate-200">
-      {success && (
-        <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-green-100 text-2xl text-green-600">
-          ✓
+      {success ? (
+        <div className="relative mx-auto mb-5 w-fit">
+          <LogoMark className="h-14 w-auto" animated />
+          <span className="absolute -bottom-1 -right-2 grid h-7 w-7 place-items-center rounded-full bg-accent text-sm font-bold text-white ring-4 ring-white">
+            ✓
+          </span>
         </div>
+      ) : (
+        <LogoMark className="mx-auto mb-5 h-12 w-auto" />
       )}
       <h1 className="text-2xl font-bold text-navy">{title}</h1>
       <div className="mt-3">{children}</div>

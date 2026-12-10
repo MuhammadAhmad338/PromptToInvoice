@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { LogoMark } from "@/components/Logo";
 
 export const metadata = { title: "Checkout — prompt2invoice" };
 
@@ -39,6 +40,7 @@ export default function CanceledPage({ searchParams }: PageProps<"/checkout/canc
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-20">
       <div className="rounded-2xl bg-white p-6 text-center sm:p-10 shadow-sm ring-1 ring-slate-200">
+        <LogoMark className="mx-auto mb-5 h-12 w-auto" />
         <Suspense fallback={<h1 className="text-2xl font-bold text-navy">Checkout</h1>}>
           <Message searchParams={searchParams} />
         </Suspense>

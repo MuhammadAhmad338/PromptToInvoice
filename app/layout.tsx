@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import SiteNav, { SiteNavFallback } from "@/components/SiteNav";
+import { Logo } from "@/components/Logo";
 import { SITE_DOMAIN, SITE_URL } from "@/lib/site";
 import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
   },
@@ -56,11 +57,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         <header className="no-print sticky top-0 z-20 border-b border-black/5 bg-white/80 backdrop-blur">
           <nav className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-            <Link href="/" className="flex min-w-0 items-center gap-2 font-semibold text-navy">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-sm font-bold text-white">
-                P
-              </span>
-              <span className="truncate">prompt2invoice</span>
+            <Link href="/" aria-label="prompt2invoice home" className="group min-w-0 transition hover:opacity-90">
+              <Logo animated />
             </Link>
             <Suspense fallback={<SiteNavFallback />}>
               <SiteNav />
@@ -71,10 +69,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="no-print border-t border-black/5 bg-white">
           <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm sm:px-6 md:flex-row md:items-start md:justify-between">
             <div className="max-w-xs">
-              <div className="flex items-center gap-2 font-semibold text-navy">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-xs font-bold text-white">P</span>
-                prompt2invoice
-              </div>
+              <Link href="/" aria-label="prompt2invoice home" className="inline-block">
+                <Logo size="sm" />
+              </Link>
               <p className="mt-2 text-slate-500">
                 Describe the work, get the invoice. Built for freelancers and small businesses in the US &amp; Europe.
               </p>

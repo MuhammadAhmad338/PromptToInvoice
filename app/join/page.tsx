@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
+import { LogoMark } from "@/components/Logo";
 
 export const metadata: Metadata = { title: "Join team — prompt2invoice" };
 
@@ -17,6 +18,7 @@ export default function JoinPage({ searchParams }: PageProps<"/join">) {
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-6 sm:py-20">
       <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8 ring-1 ring-slate-200">
+        <LogoMark className="mb-5 h-12 w-auto" animated />
         <Suspense fallback={<h1 className="text-2xl font-bold text-navy">Join a team</h1>}>
           <JoinForm searchParams={searchParams} />
         </Suspense>

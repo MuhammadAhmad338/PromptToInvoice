@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LogoMark } from "@/components/Logo";
 
 const inputCls =
   "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
@@ -53,6 +54,7 @@ export default function AuthForm({
 
   return (
     <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+      <LogoMark className="mb-5 h-12 w-auto" animated />
       <h1 className="text-2xl font-bold text-navy">{isSignup ? "Create your account" : "Sign in"}</h1>
       <p className="mt-1 text-sm text-slate-500">
         {isSignup

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useAccount } from "@/lib/useAccount";
+import { LogoMark } from "@/components/Logo";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   CURRENCIES,
@@ -15,7 +16,7 @@ import {
   useInvoices,
   useProfiles,
   type InvoiceStatus,
-  type SavedInvoice,
+  type SavedInvoice
 } from "@/lib/store";
 
 const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6";
@@ -28,7 +29,7 @@ function todayISO() {
 function daysBetween(fromISO: string, toISO: string) {
   return Math.round(
     (Date.parse(`${toISO}T00:00:00`) - Date.parse(`${fromISO}T00:00:00`)) /
-      86_400_000,
+    86_400_000,
   );
 }
 
@@ -43,7 +44,7 @@ const RANGES = [
 ] as const;
 type RangeId = (typeof RANGES)[number]["id"];
 
-const noopSubscribe = () => () => {};
+const noopSubscribe = () => () => { };
 
 /** Reads the clock and the account's saved data, so it renders after hydration. */
 export default function Dashboard() {
@@ -370,12 +371,12 @@ function AdvancedReports({
   const paid = invoices.filter((s) => s.status === "paid" && s.paidAt);
   const avgDaysToPay = paid.length
     ? Math.round(
-        paid.reduce(
-          (a, s) =>
-            a + daysBetween(s.invoice.issueDate, s.paidAt!.slice(0, 10)),
-          0,
-        ) / paid.length,
-      )
+      paid.reduce(
+        (a, s) =>
+          a + daysBetween(s.invoice.issueDate, s.paidAt!.slice(0, 10)),
+        0,
+      ) / paid.length,
+    )
     : null;
 
   const byProfile = profiles
@@ -511,23 +512,8 @@ function InvoiceList({
       </div>
       {invoices.length === 0 ? (
         <div className="mt-4 flex flex-col items-center rounded-xl border border-dashed border-slate-200 px-6 py-12 text-center">
-          <div
-            className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"
-            aria-hidden
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-              <path d="M14 3v5h5M9 13h6M9 17h4" />
-            </svg>
+          <div className="animate-float grid h-20 w-20 place-items-center rounded-2xl bg-brand-soft" aria-hidden>
+            <LogoMark className="h-12 w-auto" animated />
           </div>
           <h3 className="mt-4 font-semibold text-navy">No invoices yet</h3>
           <p className="mt-1 max-w-sm text-sm text-slate-500">
