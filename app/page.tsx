@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import HeroDemo from "@/components/HeroDemo";
 import Reveal from "@/components/Reveal";
 import { LogoMark, Sparkle } from "@/components/Logo";
+import { PostCard } from "@/components/blog/PostCard";
+import { POSTS } from "@/lib/blog";
 import { CONTACT_EMAIL, PAID_PLAN_IDS, PLANS, type PaidPlanId } from "@/lib/plans";
 
 const problems = [
@@ -283,6 +285,26 @@ export default function Home() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* From the blog */}
+      <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+        <Reveal className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-accent">From the blog</p>
+            <h2 className="mt-2 text-2xl font-bold text-navy sm:text-3xl">Guides to invoicing and getting paid</h2>
+          </div>
+          <Link href="/blog" className="text-sm font-medium text-brand hover:underline">
+            All articles →
+          </Link>
+        </Reveal>
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {POSTS.slice(0, 3).map((p, i) => (
+            <Reveal key={p.slug} delay={i * 100}>
+              <PostCard post={p} />
+            </Reveal>
+          ))}
         </div>
       </section>
 

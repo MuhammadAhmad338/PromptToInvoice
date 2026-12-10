@@ -12,6 +12,7 @@ const APP_LINKS = [
 const SITE_LINKS = [
   { href: "/#how", label: "How it works" },
   { href: "/#pricing", label: "Pricing" },
+  { href: "/blog", label: "Blog" },
   { href: "/login", label: "Sign in" },
 ];
 

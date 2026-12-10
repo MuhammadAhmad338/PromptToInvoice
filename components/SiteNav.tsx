@@ -38,6 +38,9 @@ export default async function SiteNav() {
       <Link href="/#pricing" className={link}>
         Pricing
       </Link>
+      <Link href="/blog" className={link}>
+        Blog
+      </Link>
       <Link href="/login" className={link}>
         Sign in
       </Link>

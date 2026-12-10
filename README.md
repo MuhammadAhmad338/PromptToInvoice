@@ -53,3 +53,11 @@ The site's public address lives in `lib/site.ts` (canonical URLs, social preview
 4. In Google Cloud, add `https://prompt2invoice.com` as an authorized JavaScript origin and
    `https://prompt2invoice.com/api/auth/google/callback` as a redirect URI.
 5. In Paddle, add `prompt2invoice.com` to your approved checkout domains.
+
+## Blog
+
+Articles live in `content/blog/<slug>.tsx`: each exports `meta` (title, description, date,
+keywords, table of contents) and a default component with the article body, built from the
+helpers in `components/blog/Prose.tsx`. To publish a new post, add the file and register it in
+`lib/blog.ts`; the blog index, sitemap, RSS feed (`/blog/rss.xml`) and structured data update
+automatically. Keep each `toc` entry identical to its `<H2>` heading text.
